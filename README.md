@@ -97,8 +97,17 @@ manual refresh.
 
 - The PM account uses a separate login and authorization for management
   operations.
-- During worker enrollment, the PM shares a single-use, expiring code and QR
-  endpoint. The app generates a key pair on the device, sends its public key
+- Employee creation requires an email address; admin creation also requires a
+  username and password. Labor creation and enrollment restart email a
+  four-digit code valid for one week. An employee can be locked and
+  reactivated to Ready; restarting labor enrollment instead sets Initialized
+  and revokes previous device keys. Reactivating a worker who has never
+  enrolled does not register a device; restart enrollment to issue a usable code.
+  Employee data and codes are in memory and disappear on restart; the
+  code-protection key is also process-local. Labor enrollment and login HTTP
+  endpoints are not implemented. Four-digit codes have limited entropy.
+- During worker enrollment, the worker receives a single-use, expiring code by
+  email and scans the QR endpoint. The app generates a key pair on the device, sends its public key
   and code over HTTPS, and receives its user ID and shared broker connection
   details. The private key remains on the phone.
 - Android Keystore protects the device key and backs secure storage for broker
@@ -138,6 +147,17 @@ Never commit credentials, private keys, enrollment codes or farm data.
 The React Native app may require native Android integration for non-exportable
 key generation and signing. A compatible Android queue client or publishing
 protocol remains to be selected and tested.
+
+### Enrollment email configuration
+
+The API supports an SMTP relay using STARTTLS. Configure `Smtp:Host` and
+optionally `Smtp:Port` (default 587), `Smtp:Username`, and `Smtp:Password`
+through environment variables or a secret store; do not commit credentials.
+The relay must permit sending from the administrator's employee email address.
+If the relay is not configured or rejects a message, the employee remains
+pending and the backoffice reports the failure; restart enrollment to issue and
+send a new code. A successful send means the relay accepted the message, not
+that it reached the inbox.
 
 ## Planned repository structure
 

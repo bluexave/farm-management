@@ -40,22 +40,25 @@ public static class EmployeeEndpoints
 
         try
         {
-            var employee = await service.CreateAsync(request, adminEmployeeId!.Value, ct);
+            var result = await service.CreateAsync(request, adminEmployeeId!.Value, ct);
+            var employee = result.Employee;
             var response = new EmployeeResponse(
                 employee.Id,
                 employee.Name,
                 employee.Email,
                 employee.Role.ToString(),
-                employee.IsActive,
-                employee.CreatedAt);
+                employee.Status.ToString(),
+                employee.CreatedAt,
+                result.EnrollmentEmailStatus);
             
+            httpRequest.HttpContext.Response.Headers.CacheControl = "no-store";
             return TypedResults.Created($"/api/employees/{employee.Id}", response);
         }
         catch (ArgumentException ex)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["name"] = [ex.Message]
+                [ex.ParamName ?? "request"] = [ex.Message]
             });
         }
         catch (UnauthorizedAccessException)
@@ -86,7 +89,7 @@ public static class EmployeeEndpoints
                 e.Name,
                 e.Email,
                 e.Role.ToString(),
-                e.IsActive,
+                e.Status.ToString(),
                 e.CreatedAt)).ToList();
             
             return TypedResults.Ok(responses);
@@ -123,7 +126,7 @@ public static class EmployeeEndpoints
                 employee.Name,
                 employee.Email,
                 employee.Role.ToString(),
-                employee.IsActive,
+                employee.Status.ToString(),
                 employee.CreatedAt);
             
             return TypedResults.Ok(response);
@@ -152,19 +155,29 @@ public static class EmployeeEndpoints
 
         try
         {
-            var employee = await service.UpdateAsync(id, request, adminEmployeeId!.Value, ct);
-            if (employee is null)
+            var result = await service.UpdateAsync(id, request, adminEmployeeId!.Value, ct);
+            if (result is null)
                 return TypedResults.NotFound();
 
+            var employee = result.Employee;
             var response = new EmployeeResponse(
                 employee.Id,
                 employee.Name,
                 employee.Email,
                 employee.Role.ToString(),
-                employee.IsActive,
-                employee.CreatedAt);
+                employee.Status.ToString(),
+                employee.CreatedAt,
+                result.EnrollmentEmailStatus);
             
+            httpRequest.HttpContext.Response.Headers.CacheControl = "no-store";
             return TypedResults.Ok(response);
+        }
+        catch (ArgumentException ex)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [ex.ParamName ?? "request"] = [ex.Message]
+            });
         }
         catch (UnauthorizedAccessException)
         {

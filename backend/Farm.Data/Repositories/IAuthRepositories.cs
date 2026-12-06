@@ -5,10 +5,27 @@ namespace Farm.Data.Repositories;
 public interface IEmployeeRepository
 {
     void Add(Employee employee);
+    EmployeeRegistrationResult TryRegister(Employee employee, UserAccount? account, EnrollmentCode? enrollment, DateTimeOffset now);
+    EmployeeReinitializationResult TryReinitialize(int employeeId, EnrollmentCode enrollment, DateTimeOffset now);
+    bool TryChangeStatus(int employeeId, EmployeeStatus status, DateTimeOffset now);
     Task<Employee?> FindWithAccountAsync(int id, CancellationToken ct);
     Task<bool> ExistsAsync(int id, CancellationToken ct);
     Task<int> CountExistingAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
     Task<List<Employee>> ListAsync(CancellationToken ct);
+}
+
+public enum EmployeeRegistrationResult
+{
+    Created,
+    UsernameTaken,
+    EnrollmentCodeTaken
+}
+
+public enum EmployeeReinitializationResult
+{
+    Reinitialized,
+    InvalidStatus,
+    EnrollmentCodeTaken
 }
 
 public interface IUserAccountRepository

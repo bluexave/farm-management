@@ -14,6 +14,94 @@ public sealed class InMemoryEmployeeRepository(InMemoryStore store) : IEmployeeR
         }
     }
 
+    public EmployeeRegistrationResult TryRegister(Employee employee, UserAccount? account, EnrollmentCode? enrollment, DateTimeOffset now)
+    {
+        lock (store.SyncRoot)
+        {
+            if (account?.Username is not null && store.UserAccounts.Any(a =>
+                string.Equals(a.Username, account.Username, StringComparison.OrdinalIgnoreCase)))
+                return EmployeeRegistrationResult.UsernameTaken;
+
+            if (enrollment is not null && store.EnrollmentCodes.Any(c =>
+                c.CodeHash == enrollment.CodeHash && c.UsedAt is null && c.ExpiresAt > now))
+                return EmployeeRegistrationResult.EnrollmentCodeTaken;
+
+            var employeeId = checked((store.Employees.Max(e => (int?)e.Id) ?? 0) + 1);
+            var enrollmentId = enrollment is null ? 0 : checked((store.EnrollmentCodes.Max(e => (int?)e.Id) ?? 0) + 1);
+            employee.Id = employeeId;
+            store.Employees.Add(employee);
+            if (account is not null)
+            {
+                account.EmployeeId = employee.Id;
+                store.UserAccounts.Add(account);
+                employee.Account = account;
+            }
+            if (enrollment is not null)
+            {
+                enrollment.Id = enrollmentId;
+                enrollment.EmployeeId = employee.Id;
+                store.EnrollmentCodes.Add(enrollment);
+            }
+            return EmployeeRegistrationResult.Created;
+        }
+    }
+
+    public EmployeeReinitializationResult TryReinitialize(int employeeId, EnrollmentCode enrollment, DateTimeOffset now)
+    {
+        lock (store.SyncRoot)
+        {
+            var employee = store.Employees.FirstOrDefault(e => e.Id == employeeId);
+            if (employee is null || employee.Role != RoleType.Labor)
+                return EmployeeReinitializationResult.InvalidStatus;
+            var account = store.UserAccounts.FirstOrDefault(a => a.EmployeeId == employeeId);
+            if (store.EnrollmentCodes.Any(c => c.CodeHash == enrollment.CodeHash && c.UsedAt is null && c.ExpiresAt > now))
+                return EmployeeReinitializationResult.EnrollmentCodeTaken;
+
+            var enrollmentId = checked((store.EnrollmentCodes.Max(e => (int?)e.Id) ?? 0) + 1);
+            foreach (var existing in store.EnrollmentCodes.Where(c => c.EmployeeId == employeeId && c.UsedAt is null))
+                existing.UsedAt = now;
+            foreach (var key in store.DeviceKeys.Where(k => k.EmployeeId == employeeId && k.RevokedAt is null))
+                key.RevokedAt = now;
+            foreach (var session in store.Sessions.Where(s => s.EmployeeId == employeeId && s.RevokedAt is null))
+                session.RevokedAt = now;
+            enrollment.Id = enrollmentId;
+            store.EnrollmentCodes.Add(enrollment);
+            employee.Status = EmployeeStatus.Initialized;
+            if (account is null)
+            {
+                account = new UserAccount { EmployeeId = employeeId };
+                store.UserAccounts.Add(account);
+                employee.Account = account;
+            }
+            return EmployeeReinitializationResult.Reinitialized;
+        }
+    }
+
+    public bool TryChangeStatus(int employeeId, EmployeeStatus status, DateTimeOffset now)
+    {
+        lock (store.SyncRoot)
+        {
+            var employee = store.Employees.FirstOrDefault(e => e.Id == employeeId);
+            if (employee is null)
+                return false;
+            if (employee.Status == status)
+                return true;
+            if (status == EmployeeStatus.Locked && employee.Status is EmployeeStatus.Initialized or EmployeeStatus.Ready)
+            {
+                employee.Status = EmployeeStatus.Locked;
+                foreach (var session in store.Sessions.Where(s => s.EmployeeId == employeeId && s.RevokedAt is null))
+                    session.RevokedAt = now;
+                return true;
+            }
+            if (status == EmployeeStatus.Ready && employee.Status == EmployeeStatus.Locked)
+            {
+                employee.Status = EmployeeStatus.Ready;
+                return true;
+            }
+            return false;
+        }
+    }
+
     public Task<Employee?> FindWithAccountAsync(int id, CancellationToken ct)
     {
         lock (store.SyncRoot)
@@ -48,6 +136,8 @@ public sealed class InMemoryEmployeeRepository(InMemoryStore store) : IEmployeeR
     {
         lock (store.SyncRoot)
         {
+            foreach (var employee in store.Employees)
+                employee.Account ??= store.UserAccounts.FirstOrDefault(a => a.EmployeeId == employee.Id);
             return Task.FromResult(store.Employees.ToList());
         }
     }
@@ -132,6 +222,7 @@ public sealed class InMemoryDeviceKeyRepository(InMemoryStore store) : IDeviceKe
     {
         lock (store.SyncRoot)
         {
+            key.Id = checked((store.DeviceKeys.Max(k => (int?)k.Id) ?? 0) + 1);
             store.DeviceKeys.Add(key);
         }
     }
@@ -154,6 +245,7 @@ public sealed class InMemoryDeviceKeyRepository(InMemoryStore store) : IDeviceKe
                 .ToList());
         }
     }
+
 }
 
 public sealed class InMemoryAuthChallengeRepository(InMemoryStore store) : IAuthChallengeRepository
@@ -196,6 +288,7 @@ public sealed class InMemoryEnrollmentRepository(InMemoryStore store) : IEnrollm
     {
         lock (store.SyncRoot)
         {
+            code.Id = checked((store.EnrollmentCodes.Max(e => (int?)e.Id) ?? 0) + 1);
             store.EnrollmentCodes.Add(code);
         }
     }
@@ -209,18 +302,20 @@ public sealed class InMemoryEnrollmentRepository(InMemoryStore store) : IEnrollm
         }
     }
 
-    public Task<bool> TryMarkUsedAsync(int id, DateTimeOffset usedAt, CancellationToken ct)
+    public Task<int?> TryRedeemAsync(int id, string publicKey, DateTimeOffset now, CancellationToken ct)
     {
         lock (store.SyncRoot)
         {
-            var code = store.EnrollmentCodes.FirstOrDefault(c => c.Id == id && c.UsedAt is null);
-            if (code is null)
-            {
-                return Task.FromResult(false);
-            }
+            var code = store.EnrollmentCodes.FirstOrDefault(c => c.Id == id && c.UsedAt is null && c.ExpiresAt > now);
+            var employee = code is null ? null : store.Employees.FirstOrDefault(e => e.Id == code.EmployeeId);
+            if (employee is null || employee.Role != RoleType.Labor || employee.Status != EmployeeStatus.Initialized)
+                return Task.FromResult<int?>(null);
 
-            code.UsedAt = usedAt;
-            return Task.FromResult(true);
+            var keyId = checked((store.DeviceKeys.Max(k => (int?)k.Id) ?? 0) + 1);
+            store.DeviceKeys.Add(new DeviceKey { Id = keyId, EmployeeId = employee.Id, PublicKey = publicKey, RegisteredAt = now });
+            code!.UsedAt = now;
+            employee.Status = EmployeeStatus.Ready;
+            return Task.FromResult<int?>(employee.Id);
         }
     }
 }

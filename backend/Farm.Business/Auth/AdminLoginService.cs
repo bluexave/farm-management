@@ -20,9 +20,8 @@ public sealed class AdminLoginService(
 
         var employee = await employees.FindWithAccountAsync(account.EmployeeId, ct);
         if (employee is null
-            || !employee.IsActive
-            || employee.Role != RoleType.Admin
-            || account.Status != AccountStatus.Ready)
+            || employee.Status != EmployeeStatus.Ready
+            || employee.Role != RoleType.Admin)
         {
             return null;
         }

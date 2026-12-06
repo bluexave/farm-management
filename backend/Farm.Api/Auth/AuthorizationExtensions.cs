@@ -29,7 +29,7 @@ public static class AuthorizationExtensions
         }
 
         // Check expiration
-        if (session.ExpiresAt <= DateTimeOffset.UtcNow)
+        if (session.ExpiresAt <= DateTimeOffset.UtcNow || session.AbsoluteExpiresAt <= DateTimeOffset.UtcNow)
         {
             return (false, null, TypedResults.Unauthorized());
         }
@@ -42,7 +42,7 @@ public static class AuthorizationExtensions
 
         // Get employee and verify admin role
         var employee = await employees.FindWithAccountAsync(session.EmployeeId, default);
-        if (employee is null || !employee.IsActive || employee.Role != RoleType.Admin)
+        if (employee is null || employee.Status != EmployeeStatus.Ready || employee.Role != RoleType.Admin)
         {
             return (false, null, TypedResults.Unauthorized());
         }

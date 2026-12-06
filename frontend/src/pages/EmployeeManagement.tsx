@@ -1,15 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { employeeApi } from '../services/employee';
-import { Employee, CreateEmployeeRequest, UpdateEmployeeRequest } from '../types/employee';
+import { Employee, EmployeeMutationResponse, CreateEmployeeRequest, UpdateEmployeeRequest } from '../types/employee';
 import './EmployeeManagement.css';
 
 export const EmployeeManagement: React.FC = () => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const sessionId = localStorage.getItem('sessionId');
 
@@ -28,8 +29,24 @@ export const EmployeeManagement: React.FC = () => {
   const [editFormData, setEditFormData] = useState<UpdateEmployeeRequest>({
     name: '',
     email: '',
-    isActive: true,
   });
+
+  const rememberEmployee = (result: EmployeeMutationResponse): Employee => {
+    const { enrollmentEmailStatus, ...employee } = result;
+    return employee;
+  };
+
+  const reportDelivery = (result: EmployeeMutationResponse, completedMessage: string) => {
+    if (result.enrollmentEmailStatus === 'Failed') {
+      setSuccess(null);
+      setError(`${completedMessage} Enrollment email failed; restart enrollment to retry.`);
+    } else {
+      setSuccess(result.enrollmentEmailStatus === 'Sent'
+        ? `${completedMessage} Enrollment email accepted for delivery.`
+        : completedMessage);
+      setTimeout(() => setSuccess(null), 3000);
+    }
+  };
 
   // Check authentication
   const loadEmployees = useCallback(async () => {
@@ -66,12 +83,13 @@ export const EmployeeManagement: React.FC = () => {
 
     try {
       setError(null);
+      setSubmitting(true);
       const newEmployee = await employeeApi.createEmployee(formData, sessionId);
-      setEmployees([...employees, newEmployee]);
-      setSuccess('Employee created successfully');
+      const saved = rememberEmployee(newEmployee);
+      setEmployees((current) => [...current, saved]);
+      reportDelivery(newEmployee, 'Employee created.');
       setFormData({ name: '', email: '', role: 'Labor' });
       setShowCreateModal(false);
-      setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to create employee';
       setError(message);
@@ -79,6 +97,8 @@ export const EmployeeManagement: React.FC = () => {
         localStorage.removeItem('sessionId');
         navigate('/');
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -88,6 +108,7 @@ export const EmployeeManagement: React.FC = () => {
 
     try {
       setError(null);
+      setSubmitting(true);
       const updated = await employeeApi.updateEmployee(editingId, editFormData, sessionId);
       setEmployees(employees.map((emp) => (emp.id === editingId ? updated : emp)));
       setSuccess('Employee updated successfully');
@@ -101,6 +122,8 @@ export const EmployeeManagement: React.FC = () => {
         localStorage.removeItem('sessionId');
         navigate('/');
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -108,27 +131,26 @@ export const EmployeeManagement: React.FC = () => {
     setEditingId(employee.id);
     setEditFormData({
       name: employee.name,
-      email: employee.email,
-      isActive: employee.isActive,
+      email: employee.email || '',
     });
     setShowEditModal(true);
   };
 
-  const toggleActive = async (employee: Employee) => {
+  const updateEmployeeAction = async (employee: Employee, updates: UpdateEmployeeRequest) => {
     if (!sessionId) return;
+    if (updates.resetEnrollment && !window.confirm('This will revoke all registered devices and email a new enrollment code. Continue?')) return;
 
     try {
       setError(null);
+      setSubmitting(true);
       const updated = await employeeApi.updateEmployee(
         employee.id,
-        { isActive: !employee.isActive },
+        updates,
         sessionId
       );
-      setEmployees(employees.map((emp) => (emp.id === employee.id ? updated : emp)));
-      setSuccess(
-        updated.isActive ? `${employee.name} activated` : `${employee.name} deactivated`
-      );
-      setTimeout(() => setSuccess(null), 3000);
+      const saved = rememberEmployee(updated);
+      setEmployees((current) => current.map((emp) => (emp.id === employee.id ? saved : emp)));
+      reportDelivery(updated, updates.resetEnrollment ? 'Enrollment restarted.' : `${employee.name} updated.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update employee';
       setError(message);
@@ -136,6 +158,8 @@ export const EmployeeManagement: React.FC = () => {
         localStorage.removeItem('sessionId');
         navigate('/');
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -250,9 +274,9 @@ export const EmployeeManagement: React.FC = () => {
                     </td>
                     <td>
                       <span
-                        className={`badge ${emp.isActive ? 'badge-active' : 'badge-inactive'}`}
+                        className={`badge badge-${emp.status.toLowerCase()}`}
                       >
-                        {emp.isActive ? 'Active' : 'Inactive'}
+                        {emp.status}
                       </span>
                     </td>
                     <td>{new Date(emp.createdAt).toLocaleDateString()}</td>
@@ -265,12 +289,18 @@ export const EmployeeManagement: React.FC = () => {
                         ✏️ Edit
                       </button>
                       <button
-                        onClick={() => toggleActive(emp)}
-                        className={`btn-sm ${emp.isActive ? 'btn-warning' : 'btn-success'}`}
-                        title={emp.isActive ? 'Deactivate employee' : 'Activate employee'}
+                        onClick={() => updateEmployeeAction(emp, { status: emp.status === 'Locked' ? 'Ready' : 'Locked' })}
+                        className={`btn-sm ${emp.status !== 'Locked' ? 'btn-warning' : 'btn-success'}`}
+                        title={emp.status !== 'Locked' ? 'Lock employee' : 'Reactivate employee'}
+                        disabled={submitting}
                       >
-                        {emp.isActive ? '🔒 Deactivate' : '🔓 Activate'}
+                        {emp.status !== 'Locked' ? '🔒 Lock' : '🔓 Reactivate'}
                       </button>
+                      {emp.role === 'Labor' && (
+                        <button onClick={() => updateEmployeeAction(emp, { resetEnrollment: true })} className="btn-sm btn-warning" disabled={submitting}>
+                          Restart enrollment
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -291,6 +321,7 @@ export const EmployeeManagement: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleCreateSubmit} className="modal-body">
+              {error && <div role="alert" className="alert alert-error">{error}</div>}
               <div className="form-group">
                 <label htmlFor="create-name">Name *</label>
                 <input
@@ -303,13 +334,14 @@ export const EmployeeManagement: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="create-email">Email</label>
+                <label htmlFor="create-email">Email *</label>
                 <input
                   id="create-email"
                   type="email"
                   value={formData.email || ''}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Employee email"
+                  required
                 />
               </div>
               <div className="form-group">
@@ -321,6 +353,8 @@ export const EmployeeManagement: React.FC = () => {
                     setFormData({
                       ...formData,
                       role: e.target.value as 'Admin' | 'Labor',
+                      username: '',
+                      password: '',
                     })
                   }
                 >
@@ -328,6 +362,22 @@ export const EmployeeManagement: React.FC = () => {
                   <option value="Admin">Admin</option>
                 </select>
               </div>
+              {formData.role === 'Admin' && (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="create-username">Username *</label>
+                    <input id="create-username" type="text" autoComplete="off" required
+                      value={formData.username || ''}
+                      onChange={(e) => setFormData({ ...formData, username: e.target.value })} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="create-password">Password *</label>
+                    <input id="create-password" type="password" autoComplete="new-password" required
+                      value={formData.password || ''}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+                  </div>
+                </>
+              )}
               <div className="modal-footer">
                 <button
                   type="button"
@@ -336,7 +386,7 @@ export const EmployeeManagement: React.FC = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn-primary" disabled={submitting}>
                   Create
                 </button>
               </div>
@@ -356,6 +406,7 @@ export const EmployeeManagement: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleEditSubmit} className="modal-body">
+              {error && <div role="alert" className="alert alert-error">{error}</div>}
               <div className="form-group">
                 <label htmlFor="edit-name">Name</label>
                 <input
@@ -367,27 +418,15 @@ export const EmployeeManagement: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="edit-email">Email</label>
+                <label htmlFor="edit-email">Email *</label>
                 <input
                   id="edit-email"
                   type="email"
                   value={editFormData.email || ''}
                   onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                   placeholder="Employee email"
+                  required
                 />
-              </div>
-              <div className="form-group">
-                <label htmlFor="edit-active">
-                  <input
-                    id="edit-active"
-                    type="checkbox"
-                    checked={editFormData.isActive ?? true}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, isActive: e.target.checked })
-                    }
-                  />
-                  Employee is Active
-                </label>
               </div>
               <div className="modal-footer">
                 <button
@@ -397,7 +436,7 @@ export const EmployeeManagement: React.FC = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn-primary" disabled={submitting}>
                   Save Changes
                 </button>
               </div>

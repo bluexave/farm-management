@@ -23,6 +23,9 @@ public sealed class LaborLoginService(
         {
             return null;
         }
+        var employee = await employees.FindWithAccountAsync(key.EmployeeId, ct);
+        if (employee?.Role != RoleType.Labor || employee.Status != EmployeeStatus.Ready)
+            return null;
 
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var expiresAt = time.GetUtcNow().Add(ChallengeLifetime);
@@ -58,7 +61,7 @@ public sealed class LaborLoginService(
         }
 
         var employee = await employees.FindWithAccountAsync(key.EmployeeId, ct);
-        if (employee is null || !employee.IsActive || employee.Role != RoleType.Labor)
+        if (employee is null || employee.Status != EmployeeStatus.Ready || employee.Role != RoleType.Labor)
         {
             return null;
         }

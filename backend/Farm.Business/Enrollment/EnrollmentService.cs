@@ -13,9 +13,10 @@ public sealed class EnrollmentService(
     IDeviceKeyRepository deviceKeys,
     IUnitOfWork unitOfWork,
     TimeProvider time,
+    EnrollmentCodeHasher codeHasher,
     IOptions<BrokerSettings> broker)
 {
-    public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan CodeLifetime = TimeSpan.FromDays(7);
 
     public async Task<IssuedEnrollmentCode?> IssueCodeAsync(int employeeId, CancellationToken ct)
     {
@@ -29,7 +30,7 @@ public sealed class EnrollmentService(
         enrollments.Add(new EnrollmentCode
         {
             EmployeeId = employeeId,
-            CodeHash = HashCode(code),
+            CodeHash = codeHasher.Hash(code),
             ExpiresAt = expiresAt
         });
         await unitOfWork.SaveChangesAsync(ct);
@@ -44,21 +45,16 @@ public sealed class EnrollmentService(
         }
 
         var now = time.GetUtcNow();
-        var enrollment = await enrollments.FindActiveByHashAsync(HashCode(code), now, ct);
-        if (enrollment is null || !await enrollments.TryMarkUsedAsync(enrollment.Id, now, ct))
-        {
+        var enrollment = await enrollments.FindActiveByHashAsync(codeHasher.Hash(code), now, ct);
+        if (enrollment is null)
             return null;
-        }
 
-        deviceKeys.Add(new DeviceKey
-        {
-            EmployeeId = enrollment.EmployeeId,
-            PublicKey = publicKey,
-            RegisteredAt = now
-        });
+        var employeeId = await enrollments.TryRedeemAsync(enrollment.Id, publicKey, now, ct);
+        if (employeeId is null)
+            return null;
         await unitOfWork.SaveChangesAsync(ct);
 
-        return new EnrollmentResult(enrollment.EmployeeId, broker.Value.Uri, broker.Value.QueueName);
+        return new EnrollmentResult(employeeId.Value, broker.Value.Uri, broker.Value.QueueName);
     }
 
 
@@ -75,8 +71,25 @@ public sealed class EnrollmentService(
         return true;
     }
 
-    private static string HashCode(string code) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim().ToUpperInvariant())));
+    public (IssuedEnrollmentCode Issued, EnrollmentCode Stored) PrepareInitialCode(int employeeId)
+    {
+        var code = RandomNumberGenerator.GetInt32(10_000).ToString("D4", System.Globalization.CultureInfo.InvariantCulture);
+        var expiresAt = time.GetUtcNow().Add(CodeLifetime);
+        return (new IssuedEnrollmentCode(code, expiresAt), new EnrollmentCode
+        {
+            EmployeeId = employeeId,
+            CodeHash = codeHasher.Hash(code),
+            ExpiresAt = expiresAt
+        });
+    }
+}
+
+public sealed class EnrollmentCodeHasher
+{
+    private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
+
+    public string Hash(string code) =>
+        Convert.ToHexString(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(code.Trim().ToUpperInvariant())));
 }
 
 public sealed record IssuedEnrollmentCode(string Code, DateTimeOffset ExpiresAt);

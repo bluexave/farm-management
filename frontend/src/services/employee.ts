@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { Employee, CreateEmployeeRequest, UpdateEmployeeRequest } from '../types/employee';
+import { Employee, EmployeeMutationResponse, CreateEmployeeRequest, UpdateEmployeeRequest } from '../types/employee';
 
 const API_BASE_URL = 'http://localhost:5266/api';
 
@@ -18,7 +18,7 @@ class EmployeeApi {
   async createEmployee(
     employee: CreateEmployeeRequest,
     sessionId: string
-  ): Promise<Employee> {
+  ): Promise<EmployeeMutationResponse> {
     try {
       const response = await this.client.post('/employees', employee, {
         headers: {
@@ -46,7 +46,7 @@ class EmployeeApi {
     id: number,
     updates: UpdateEmployeeRequest,
     sessionId: string
-  ): Promise<Employee> {
+  ): Promise<EmployeeMutationResponse> {
     try {
       const response = await this.client.put(`/employees/${id}`, updates, {
         headers: {

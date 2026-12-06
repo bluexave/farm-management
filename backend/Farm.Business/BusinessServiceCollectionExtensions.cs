@@ -13,6 +13,7 @@ public static class BusinessServiceCollectionExtensions
     {
         services.AddOptions<BrokerSettings>().Bind(configuration.GetSection("Broker"));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<EnrollmentCodeHasher>();
         services.AddScoped<SessionService>();
         services.AddScoped<AdminLoginService>();
         services.AddScoped<LaborLoginService>();
