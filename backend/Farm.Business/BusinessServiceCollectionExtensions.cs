@@ -10,7 +10,7 @@ public static class BusinessServiceCollectionExtensions
 {
     public static IServiceCollection AddFarmBusiness(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<BrokerSettings>(configuration.GetSection("Broker"));
+        services.AddOptions<BrokerSettings>().Bind(configuration.GetSection("Broker"));
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SessionService>();
         services.AddScoped<AdminLoginService>();
