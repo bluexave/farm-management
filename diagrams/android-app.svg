@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="930" viewBox="0 0 1400 930" role="img" aria-labelledby="title description">
+  <title id="title">Component 2: Worker Android app</title>
+  <desc id="description">The Android app enrolls and manually refreshes tasks through the REST API and sends signed water-level messages to the cloud queue.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
+    <style>
+      .title { font: bold 32px Arial,sans-serif; fill:#0f172a }
+      .subtitle { font: 18px Arial,sans-serif; fill:#475569 }
+      .heading { font: bold 22px Arial,sans-serif; fill:#0f172a }
+      .label { font: bold 19px Arial,sans-serif; fill:#0f172a }
+      .text { font: 17px Arial,sans-serif; fill:#334155 }
+      .small { font: 15px Arial,sans-serif; fill:#475569 }
+      .box { fill:#fff; stroke:#94a3b8; stroke-width:2 }
+      .line { fill:none; stroke:#334155; stroke-width:2.5; marker-end:url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1400" height="930" fill="#f8fafc"/>
+  <text x="50" y="58" class="title">Component 2: Worker Android app</text>
+  <text x="50" y="90" class="subtitle">Enrollment, task refresh and pump usage are separate actions</text>
+  <rect x="45" y="130" width="800" height="645" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="70" y="170" class="heading">Android app</text>
+  <rect x="70" y="200" width="350" height="160" rx="12" class="box"/>
+  <text x="90" y="233" class="label">Enrollment · one-time setup</text>
+  <text x="90" y="264" class="text">Scan QR; enter one-time code.</text>
+  <text x="90" y="291" class="text">Generate a device key pair.</text>
+  <text x="90" y="318" class="text">Store user ID and broker credentials;</text>
+  <text x="90" y="342" class="small">Keystore protects the private key and secrets.</text>
+  <rect x="460" y="200" width="350" height="160" rx="12" class="box"/>
+  <text x="480" y="233" class="label">Manual task refresh</text>
+  <text x="480" y="264" class="text">Tap Refresh when PC is online.</text>
+  <text x="480" y="291" class="text">Authenticate to the REST API.</text>
+  <text x="480" y="318" class="text">Save assigned tasks locally.</text>
+  <text x="480" y="342" class="small">On failure keep old tasks and show last refresh.</text>
+  <rect x="70" y="410" width="350" height="185" rx="12" class="box"/>
+  <text x="90" y="443" class="label">Capture pump usage</text>
+  <text x="90" y="474" class="text">Record before depth and time.</text>
+  <text x="90" y="501" class="text">Record after depth and time.</text>
+  <text x="90" y="528" class="text">Estimate tank fill; add a comment.</text>
+  <text x="90" y="555" class="text">Save unfinished work locally.</text>
+  <rect x="460" y="410" width="350" height="185" rx="12" class="box"/>
+  <text x="480" y="443" class="label">Submit pump usage</text>
+  <text x="480" y="474" class="text">Sign the message with device key.</text>
+  <text x="480" y="501" class="text">Publish using broker credentials.</text>
+  <text x="480" y="528" class="text">Keep unsent work for retry.</text>
+  <text x="480" y="555" class="small">Queue acceptance is not PC processing.</text>
+  <path d="M 420 500 L 457 500" class="line"/>
+  <rect x="915" y="195" width="430" height="170" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+  <text x="940" y="233" class="heading">PC REST API via ngrok</text>
+  <text x="940" y="270" class="text">Enrollment and task refresh</text>
+  <text x="940" y="299" class="text">HTTPS; PC and tunnel must be online.</text>
+  <rect x="915" y="405" width="430" height="185" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <text x="940" y="443" class="heading">CloudAMQP queue</text>
+  <text x="940" y="480" class="text">Signed worker submissions</text>
+  <text x="940" y="509" class="text">Cloud receives while PC is offline.</text>
+  <path d="M 245 200 L 245 185 L 880 185 L 880 240 L 912 240" class="line"/>
+  <path d="M 810 280 L 912 280" class="line"/>
+  <path d="M 810 500 L 912 500" class="line"/>
+  <rect x="45" y="805" width="1300" height="80" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="70" y="838" class="label">Data paths</text>
+  <text x="70" y="867" class="text">After enrollment, refresh and pump recording are separate actions. Pump submissions go to the cloud queue.</text>
+</svg>
