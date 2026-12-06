@@ -21,7 +21,7 @@ public sealed class AdminLoginService(
         var employee = await employees.FindWithAccountAsync(account.EmployeeId, ct);
         if (employee is null
             || !employee.IsActive
-            || employee.RoleId != RoleIds.Admin
+            || employee.Role != RoleType.Admin
             || account.Status != AccountStatus.Ready)
         {
             return null;

@@ -58,7 +58,7 @@ public sealed class LaborLoginService(
         }
 
         var employee = await employees.FindWithAccountAsync(key.EmployeeId, ct);
-        if (employee is null || !employee.IsActive || employee.RoleId != RoleIds.Labor)
+        if (employee is null || !employee.IsActive || employee.Role != RoleType.Labor)
         {
             return null;
         }
