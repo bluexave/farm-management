@@ -1,4 +1,5 @@
 using Farm.Business.Auth;
+using Farm.Business.Employee;
 using Farm.Business.Enrollment;
 using Farm.Business.Sessions;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,7 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<AdminLoginService>();
         services.AddScoped<LaborLoginService>();
         services.AddScoped<EnrollmentService>();
+        services.AddScoped<EmployeeManagementService>();
         return services;
     }
 }

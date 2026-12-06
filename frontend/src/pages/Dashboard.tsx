@@ -31,9 +31,14 @@ export const Dashboard: React.FC = () => {
       <nav className="navbar">
         <div className="navbar-content">
           <h1 className="navbar-title">🌾 Farm Management</h1>
-          <button onClick={handleLogout} className="logout-button">
-            Logout
-          </button>
+          <div className="nav-buttons">
+            <button onClick={() => navigate('/dashboard/employees')} className="nav-link">
+              👥 Employees
+            </button>
+            <button onClick={handleLogout} className="logout-button">
+              Logout
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -58,12 +63,12 @@ export const Dashboard: React.FC = () => {
 
           <div className="info-card">
             <h3>Quick Actions</h3>
-            <p>Phase 1 is complete with:</p>
+            <p>Phase 2 is complete with:</p>
             <ul className="feature-list">
               <li>✅ Admin login</li>
               <li>✅ Session management</li>
-              <li>🔄 Employee management (Phase 2)</li>
-              <li>🔄 Task creation (Phase 2)</li>
+              <li>✅ Employee management</li>
+              <li>🔄 Task creation (Phase 3)</li>
             </ul>
           </div>
 

@@ -9,6 +9,7 @@ public sealed class InMemoryEmployeeRepository(InMemoryStore store) : IEmployeeR
     {
         lock (store.SyncRoot)
         {
+            employee.Id = checked((store.Employees.Max(e => (int?)e.Id) ?? 0) + 1);
             store.Employees.Add(employee);
         }
     }

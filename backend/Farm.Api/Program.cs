@@ -1,9 +1,14 @@
 using Farm.Api.Auth;
+using Farm.Api.Employee;
 using Farm.Business;
 using Farm.Data.InMemory;
+using Farm.Data.Models;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddFarmBusiness(builder.Configuration);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleType>()));
 
 if (builder.Configuration["Data:Provider"] == "InMemory")
 {
@@ -26,6 +31,7 @@ app.UseCors("LocalDevelopment");
 
 app.MapGet("/", () => "Hello World!");
 app.MapAdminLogin();
+app.MapEmployeeEndpoints();
 
 app.Run();
 
