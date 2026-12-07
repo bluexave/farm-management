@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Mail;
-using Farm.Business.Enrollment;
+using Microsoft.Extensions.Configuration;
 
-namespace Farm.Api.Email;
+namespace Farm.Business.Enrollment;
 
 public sealed class SmtpEnrollmentEmailSender(IConfiguration configuration) : IEnrollmentEmailSender
 {
@@ -20,13 +20,12 @@ public sealed class SmtpEnrollmentEmailSender(IConfiguration configuration) : IE
             throw new EnrollmentEmailException("The mail server port is invalid.");
         using var client = new SmtpClient(host, port) { EnableSsl = true, UseDefaultCredentials = false };
         var username = configuration["Smtp:Username"];
-        if (!string.IsNullOrEmpty(username))
-        {
-            var password = configuration["Smtp:Password"];
-            if (string.IsNullOrEmpty(password))
-                throw new EnrollmentEmailException("The mail server password is not configured.");
-            client.Credentials = new NetworkCredential(username, password);
-        }
+        if (string.IsNullOrWhiteSpace(username))
+            throw new EnrollmentEmailException("The mail server username is not configured.");
+        var password = configuration["Smtp:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+            throw new EnrollmentEmailException("The mail server password is not configured.");
+        client.Credentials = new NetworkCredential(username, password);
         using var message = new MailMessage
         {
             From = from,

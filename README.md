@@ -150,10 +150,43 @@ protocol remains to be selected and tested.
 
 ### Enrollment email configuration
 
-The API supports an SMTP relay using STARTTLS. Configure `Smtp:Host` and
-optionally `Smtp:Port` (default 587), `Smtp:Username`, and `Smtp:Password`
-through environment variables or a secret store; do not commit credentials.
-The relay must permit sending from the administrator's employee email address.
+The business layer sends enrollment email through SMTP with STARTTLS. The API's
+`appsettings.json` defaults to Yahoo Mail (`smtp.mail.yahoo.com`, port `587`);
+change `Smtp:Host` and `Smtp:Port` there or through configuration overrides.
+The SMTP username and password are required and must not be committed. For Yahoo,
+use the full Yahoo email address and a Yahoo-generated app password, not the
+account's regular password. The administrator's employee email is used as the
+From address and must be permitted by Yahoo for that authenticated account.
+
+For development, store both credentials in .NET user secrets (loaded when the
+API runs in the Development environment):
+
+```powershell
+dotnet user-secrets set "Smtp:Username" "<yahoo-email>" --project backend\Farm.Api
+dotnet user-secrets set "Smtp:Password" "<yahoo-app-password>" --project backend\Farm.Api
+```
+
+User secrets are not encrypted; restrict access to the developer account.
+For IIS, configure `Smtp__Username` and `Smtp__Password` as environment
+variables for the ASP.NET Core application in the deployed IIS configuration
+(`system.webServer/aspNetCore/environmentVariables` in the deployed
+`web.config`), or supply them from a protected server-side secret store.
+For example, add these entries under the existing `aspNetCore` element on the
+server, substituting the actual values:
+
+```xml
+<environmentVariables>
+  <environmentVariable name="Smtp__Username" value="&lt;yahoo-email&gt;" />
+  <environmentVariable name="Smtp__Password" value="&lt;yahoo-app-password&gt;" />
+</environmentVariables>
+```
+
+The double underscore maps to the configuration colon. Do not put credentials
+in a source-controlled `web.config`: IIS configuration may store environment
+variable values as plaintext, so restrict file and configuration access to
+administrators and the application identity, protect backups, and recycle the
+application pool after updating them.
+
 If the relay is not configured or rejects a message, the employee remains
 pending and the backoffice reports the failure; restart enrollment to issue and
 send a new code. A successful send means the relay accepted the message, not

@@ -11,7 +11,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenActiveAdminLogsInWithValidCredentialsThenReturnsOk()
     {
-        var response = await PostLoginAsync("admin", "admin-password");
+        var response = await PostLoginAsync("admin", "admin");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -19,7 +19,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenActiveAdminLogsInThenResponseContainsSessionId()
     {
-        var body = await (await PostLoginAsync("admin", "admin-password")).Content.ReadFromJsonAsync<AdminLoginResponse>();
+        var body = await (await PostLoginAsync("admin", "admin")).Content.ReadFromJsonAsync<AdminLoginResponse>();
 
         Assert.NotNull(body);
         Assert.NotEqual(Guid.Empty, body.SessionId);
@@ -28,7 +28,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenActiveAdminLogsInThenAbsoluteExpiryIsAfterIdleExpiry()
     {
-        var body = await (await PostLoginAsync("admin", "admin-password")).Content.ReadFromJsonAsync<AdminLoginResponse>();
+        var body = await (await PostLoginAsync("admin", "admin")).Content.ReadFromJsonAsync<AdminLoginResponse>();
 
         Assert.NotNull(body);
         Assert.True(body.AbsoluteExpiresAt > body.ExpiresAt);
@@ -45,7 +45,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenUsernameIsUnknownThenReturnsUnauthorized()
     {
-        var response = await PostLoginAsync("nobody", "admin-password");
+        var response = await PostLoginAsync("nobody", "admin");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -69,7 +69,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenUsernameIsEmptyThenReturnsBadRequest()
     {
-        var response = await PostLoginAsync("", "admin-password");
+        var response = await PostLoginAsync("", "admin");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -77,7 +77,7 @@ public sealed class AdminLoginEndpointTests(ApiFixture factory) : IClassFixture<
     [Fact]
     public async Task WhenUsernameDiffersInCaseThenReturnsOk()
     {
-        var response = await PostLoginAsync("ADMIN", "admin-password");
+        var response = await PostLoginAsync("ADMIN", "admin");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

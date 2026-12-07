@@ -1,9 +1,7 @@
 using Farm.Api.Auth;
 using Farm.Api.Employee;
-using Farm.Api.Email;
 using Farm.Api.Hosting;
 using Farm.Business;
-using Farm.Business.Enrollment;
 using Farm.Data.InMemory;
 using Farm.Data.Models;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -12,7 +10,6 @@ using System.Text.Json.Serialization;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHostingSettings(builder.Configuration);
 builder.Services.AddFarmBusiness(builder.Configuration);
-builder.Services.AddScoped<IEnrollmentEmailSender, SmtpEnrollmentEmailSender>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleType>());

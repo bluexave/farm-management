@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Farm.Api.Auth;
-using Farm.Api.Email;
 using Farm.Api.Employee;
 using Farm.Business.Enrollment;
 using Farm.Business.Auth;
@@ -103,7 +102,7 @@ public sealed class EmployeeEndpointTests(ApiFixture factory) : IClassFixture<Ap
         Assert.Equal("Initialized", employee.Status);
         Assert.Equal("Sent", employee.EnrollmentEmailStatus);
         var message = MessageFor(email);
-        Assert.Equal("admin@farm.test", message.Sender);
+        Assert.Equal("xavier_baldovino@yahoo.com", message.Sender);
         Assert.Matches("^[0-9]{4}$", message.Code);
         Assert.InRange(message.ExpiresAt, DateTimeOffset.UtcNow.AddDays(7).AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(7));
 
@@ -408,7 +407,7 @@ public sealed class EmployeeEndpointTests(ApiFixture factory) : IClassFixture<Ap
 
     private async Task AuthenticateAsync()
     {
-        var response = await _client.PostAsJsonAsync("/api/auth/admin/login", new AdminLoginRequest("admin", "admin-password"));
+        var response = await _client.PostAsJsonAsync("/api/auth/admin/login", new AdminLoginRequest("admin", "admin"));
         response.EnsureSuccessStatusCode();
         var login = await response.Content.ReadFromJsonAsync<AdminLoginResponse>();
         Assert.NotNull(login);
