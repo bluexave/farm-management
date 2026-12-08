@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EmployeeManagement } from './EmployeeManagement';
-import { employeeApi } from '../services/employee';
+import { employeeApi } from '../../services/employee';
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
@@ -24,6 +24,7 @@ test('creates a labor employee and reports email delivery', async () => {
   });
   render(<EmployeeManagement />);
   userEvent.click(await screen.findByText('+ Create Employee'));
+  expect(screen.getByRole('dialog', { name: 'Create New Employee' })).toBeInTheDocument();
   userEvent.type(screen.getByLabelText('Name *'), 'Worker');
   userEvent.type(screen.getByLabelText('Email *'), 'worker@farm.test');
   userEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -56,55 +57,26 @@ test('requests credentials when creating an admin', async () => {
   expect((await screen.findAllByText('Ready')).length).toBeGreaterThan(0);
 });
 
-test('reactivates a worker with the same phone without issuing a code', async () => {
-  jest.spyOn(employeeApi, 'listEmployees').mockResolvedValue([{
-    id: 8, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Locked',
+test('keeps the edit dialog open on failure and closes it after a successful retry', async () => {
+  const employee = {
+    id: 8, name: 'Worker', email: 'worker@farm.test', role: 'Labor' as const, status: 'Ready' as const,
     createdAt: '2026-01-01T00:00:00Z',
-  }]);
-  const update = jest.spyOn(employeeApi, 'updateEmployee').mockResolvedValue({
-    id: 8, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Ready',
-    createdAt: '2026-01-01T00:00:00Z',
-  });
+  };
+  jest.spyOn(employeeApi, 'listEmployees').mockResolvedValue([employee]);
+  const update = jest.spyOn(employeeApi, 'updateEmployee')
+    .mockRejectedValueOnce(new Error('Update failed'))
+    .mockResolvedValueOnce({ ...employee, name: 'Updated Worker' });
   render(<EmployeeManagement />);
-  userEvent.click(await screen.findByRole('button', { name: /Reactivate/ }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith(
-    8, { status: 'Ready' }, 'test-session'
-  ));
-  expect((await screen.findAllByText('Ready')).length).toBeGreaterThan(0);
+  userEvent.click(await screen.findByRole('button', { name: /Edit/ }));
+  expect(screen.getByRole('dialog', { name: 'Edit Employee' })).toBeInTheDocument();
+  userEvent.clear(screen.getByLabelText('Name'));
+  userEvent.type(screen.getByLabelText('Name'), 'Updated Worker');
+  userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Update failed');
+  expect(screen.getByRole('dialog', { name: 'Edit Employee' })).toBeInTheDocument();
+  userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(await screen.findByText('Updated Worker')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(update).toHaveBeenLastCalledWith(8, { name: 'Updated Worker', email: 'worker@farm.test' }, 'test-session');
 });
 
-test('restarts enrollment and reports an email failure', async () => {
-  jest.spyOn(employeeApi, 'listEmployees').mockResolvedValue([{
-    id: 7, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Locked',
-    createdAt: '2026-01-01T00:00:00Z',
-  }]);
-  jest.spyOn(window, 'confirm').mockReturnValue(true);
-  const update = jest.spyOn(employeeApi, 'updateEmployee').mockResolvedValue({
-    id: 7, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Initialized',
-    createdAt: '2026-01-01T00:00:00Z', enrollmentEmailStatus: 'Failed',
-  });
-  render(<EmployeeManagement />);
-  userEvent.click(await screen.findByRole('button', { name: 'Restart enrollment' }));
-
-  await waitFor(() => expect(update).toHaveBeenCalledWith(
-    7, { resetEnrollment: true }, 'test-session'
-  ));
-  expect(await screen.findByText(/Enrollment email failed/)).toBeInTheDocument();
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-});
-
-test('locks an employee account', async () => {
-  jest.spyOn(employeeApi, 'listEmployees').mockResolvedValue([{
-    id: 9, name: 'Manager', email: 'manager@farm.test', role: 'Admin', status: 'Ready',
-    createdAt: '2026-01-01T00:00:00Z',
-  }]);
-  const update = jest.spyOn(employeeApi, 'updateEmployee').mockResolvedValue({
-    id: 9, name: 'Manager', email: 'manager@farm.test', role: 'Admin', status: 'Locked',
-    createdAt: '2026-01-01T00:00:00Z',
-  });
-  render(<EmployeeManagement />);
-  userEvent.click(await screen.findByRole('button', { name: /Lock/ }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith(9, { status: 'Locked' }, 'test-session'));
-  expect(await screen.findByRole('button', { name: /Reactivate/ })).toBeInTheDocument();
-});

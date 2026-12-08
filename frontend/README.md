@@ -2,6 +2,13 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Source organization
+
+Shared navigation and UI components live in `src/components`. Employee management
+lives in `src/features/employees`: its hook owns API state, while its components
+own the list and forms. Employee API requests and types remain in `src/services`
+and `src/types`.
+
 ## Available Scripts
 
 In the project directory, you can run:

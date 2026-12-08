@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Navbar } from '../components/layout/Navbar';
 import './Dashboard.css';
 
 export const Dashboard: React.FC = () => {
@@ -14,13 +15,6 @@ export const Dashboard: React.FC = () => {
     }
   }, [navigate, sessionId]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('sessionId');
-    localStorage.removeItem('expiresAt');
-    localStorage.removeItem('username');
-    navigate('/');
-  };
-
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleString();
@@ -28,19 +22,7 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="dashboard-container">
-      <nav className="navbar">
-        <div className="navbar-content">
-          <h1 className="navbar-title">🌾 Farm Management</h1>
-          <div className="nav-buttons">
-            <button onClick={() => navigate('/dashboard/employees')} className="nav-link">
-              👥 Employees
-            </button>
-            <button onClick={handleLogout} className="logout-button">
-              Logout
-            </button>
-          </div>
-        </div>
-      </nav>
+      <Navbar destination="/dashboard/employees" destinationLabel="👥 Employees" />
 
       <div className="dashboard-content">
         <div className="welcome-card">
