@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title description">
   <title id="title">Component 5: Cloud queue background service</title>
-  <desc id="description">The C# background service consumes a signed message from CloudAMQP, validates it, calls the water-level service, saves to the shared database, then acknowledges the message.</desc>
+  <desc id="description">Future design: a C# background service validates and saves signed CloudAMQP messages before acknowledging them. This is not yet implemented.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -16,7 +16,7 @@
   </defs>
   <rect width="1400" height="900" fill="#f8fafc"/>
   <text x="50" y="58" class="title">Component 5: Cloud queue background service</text>
-  <text x="50" y="90" class="subtitle">Hosted inside the C# monolith · handles worker water-level submissions</text>
+  <text x="50" y="90" class="subtitle">Future design only · no queue background service is implemented this sprint</text>
   <rect x="45" y="205" width="260" height="195" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
   <text x="65" y="245" class="heading">CloudAMQP</text>
   <text x="65" y="282" class="text">Signed messages</text>

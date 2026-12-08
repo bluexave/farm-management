@@ -59,6 +59,7 @@ if (spa.ServeStaticFiles)
 
 app.MapAdminLogin();
 app.MapEmployeeEndpoints();
+app.MapWorkerEnrollment();
 if (spa.ServeStaticFiles)
 {
     app.MapFallback(async (HttpContext context, IWebHostEnvironment environment) =>

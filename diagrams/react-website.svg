@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="810" viewBox="0 0 1400 810" role="img" aria-labelledby="title description">
   <title id="title">Component 3: PM React website</title>
-  <desc id="description">The project manager uses a React website and the ngrok-exposed REST API to retrieve water-level readings and create tasks.</desc>
+  <desc id="description">The React backoffice offers admin employee management and a public worker enrollment QR through the ngrok-exposed REST API.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -16,7 +16,7 @@
   </defs>
   <rect width="1400" height="810" fill="#f8fafc"/>
   <text x="50" y="58" class="title">Component 3: PM React website</text>
-  <text x="50" y="90" class="subtitle">The website uses the same REST API as worker task refresh</text>
+  <text x="50" y="90" class="subtitle">Backoffice login and employee management; public QR setup for worker enrollment</text>
   <rect x="45" y="135" width="650" height="480" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
   <text x="70" y="175" class="heading">React website in the PM's browser</text>
   <rect x="70" y="205" width="270" height="135" rx="12" class="box"/>
@@ -24,28 +24,28 @@
   <text x="90" y="270" class="text">PM signs in to access</text>
   <text x="90" y="296" class="text">authorized features.</text>
   <rect x="365" y="205" width="300" height="135" rx="12" class="box"/>
-  <text x="385" y="238" class="label">View readings</text>
-  <text x="385" y="270" class="text">Request water-depth history</text>
-  <text x="385" y="296" class="text">for the dashboard.</text>
+  <text x="385" y="238" class="label">Public enrollment QR</text>
+  <text x="385" y="270" class="text">Show trusted HTTPS API address;</text>
+  <text x="385" y="296" class="text">worker enters code in the app.</text>
   <rect x="70" y="385" width="270" height="135" rx="12" class="box"/>
-  <text x="90" y="418" class="label">Create tasks</text>
-  <text x="90" y="450" class="text">Enter task details and</text>
-  <text x="90" y="476" class="text">assign workers.</text>
+  <text x="90" y="418" class="label">Manage employees</text>
+  <text x="90" y="450" class="text">Create workers; email code;</text>
+  <text x="90" y="476" class="text">restart enrollment or lock.</text>
   <rect x="365" y="385" width="300" height="135" rx="12" class="box"/>
-  <text x="385" y="418" class="label">View tasks</text>
-  <text x="385" y="450" class="text">Retrieve tasks and review</text>
-  <text x="385" y="476" class="text">their current status.</text>
+  <text x="385" y="418" class="label">Unblock devices</text>
+  <text x="385" y="450" class="text">Admin matches fingerprint</text>
+  <text x="385" y="476" class="text">and clears the device block.</text>
   <rect x="785" y="205" width="235" height="130" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
   <text x="815" y="250" class="heading">ngrok HTTPS</text>
   <text x="805" y="282" class="small">Same address for all clients</text>
   <rect x="1090" y="195" width="265" height="150" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
   <text x="1110" y="235" class="heading">PC REST API</text>
-  <text x="1110" y="270" class="text">Auth, readings, tasks</text>
-  <text x="1110" y="298" class="text">Shared local database</text>
+  <text x="1110" y="270" class="text">Auth and enrollment</text>
+  <text x="1110" y="298" class="text">In-memory data only</text>
   <path d="M 665 270 L 782 270" class="line"/>
   <path d="M 1020 270 L 1087 270" class="line"/>
   <rect x="45" y="660" width="1310" height="100" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
   <text x="70" y="695" class="label">Request types</text>
-  <text x="70" y="726" class="text">GET readings and tasks; POST tasks. The website does not access the database or cloud queue directly.</text>
+  <text x="70" y="726" class="text">Employee management and enrollment use the API. Readings, tasks and the queue remain future work.</text>
   <text x="70" y="749" class="small">The PC and ngrok must be online for the website and API to be available.</text>
 </svg>

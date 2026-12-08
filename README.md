@@ -1,8 +1,8 @@
 # Farm Management
 
-Planning repository for a farm management application. This repository contains
-architecture diagrams and an initial folder structure; the application has not
-yet been implemented.
+Farm management prototype with a React backoffice, ASP.NET Core API, and a
+development-only Android worker enrollment app. Most farm workflows in the
+diagrams remain planned.
 
 ## Why build this app?
 
@@ -26,11 +26,11 @@ comparison and consideration of uncertainty and emissions.
 
 ## Pilot scope
 
-The initial focus is maintaining existing water infrastructure and making labor
-and task progress visible:
+The planned pilot focuses on maintaining water infrastructure and making labor
+and task progress visible. Beyond enrollment, these workflows are not yet implemented:
 
 - A project manager (PM) creates workers, goals and tasks and views results.
-- Workers manually refresh their assigned tasks when the PC is online.
+- Worker task delivery through the queue is still to be designed.
 - Workers record a pump's water depth and timestamp before and after use,
   plus an estimate of the tank's fill level and an optional comment.
 - The app saves work locally and submits signed messages through the cloud
@@ -43,47 +43,78 @@ specified.
 
 Inventory, financial reporting, public donor pages, plant and soil monitoring,
 and AI-assisted assessment are future capabilities, not implemented features.
-The first development milestone is expected to start with the C# monolith and
-PM website: PM authentication and the ability to create workers and
-time-limited enrollment codes.
+The current milestone adds worker enrollment to PM authentication and employee
+management.
+
+## Current sprint
+
+The admin creates a labor employee and emails a four-digit enrollment code.
+On the public backoffice login screen the worker selects **Enroll a labor
+device** and scans the QR code on another screen with the Android app. After
+confirming the trusted HTTPS address, the worker enters the code in the app.
+The API registers the phone's public key and the app displays **Hello world**.
+Later launches check the locally stored device key and do not contact the API.
+This is not a fresh server login and cannot detect a revoked key or locked user.
+
+After five incorrect codes, the public key is blocked. The phone displays its
+fingerprint; an admin can match and unblock it in Employee Management. This is
+not a reliable physical-device block: reinstalling can create a new key, and
+there is no shared rate limit. Four-digit codes are guessable. **Use only
+disposable test data; this is not secure for production or real workers.**
+
+All data and enrollment blocks are in memory. A backend restart erases users,
+enrollment codes and registered keys; the app may still show Hello world
+locally, but the backend no longer knows the key. Restart enrollment after
+recreating the worker before relying on future server interactions. If an
+enrollment response is lost, ask an admin to restart enrollment and issue a new
+code rather than assuming success.
+
+The API enrollment and device-test routes are available only in the Development
+environment. Development also includes known mock admin credentials. Anyone
+who can reach that environment may be able to take over test accounts; sharing
+an ngrok URL is not access control. Use an appropriately restricted test
+environment, never real data, and stop the tunnel when testing ends.
 
 ## Architecture
 
 ```text
+Worker Android app -- HTTPS enrollment --> ASP.NET Core monolith (in memory)
+          |
+          +-- local enrolled key --> Hello world
+
+Future, not implemented:
 Worker Android app -- signed submissions --> CloudAMQP queue
                                                    |
                                            PC background worker
                                                    |
                                                    v
 PM React website -- HTTPS via ngrok --> ASP.NET Core monolith
-Worker app ------ HTTPS via ngrok -->       |       |
-  enrollment and manual refresh      domain services
+                                           domain services
                                              |
                                       local database
 ```
 
-The REST API and background queue worker run inside **one ASP.NET Core
+The intended REST API and background queue worker will run inside **one ASP.NET Core
 application** on the private PC and share the same domain services and
 database. The worker calls C# services directly; it does not send an internal
 HTTP request to the REST API.
 
-- The **PM website** uses the REST API for authentication, tasks and reading
-  farm data. It uses the ngrok HTTPS address even on the host PC.
-- The **Android app** uses the same REST API for initial enrollment and manual
-  task refresh. It submits worker updates through CloudAMQP instead.
-- The **cloud queue** holds messages while the PC is offline, subject to the
+- The **PM website** currently uses the REST API for authentication and
+  employee management. Tasks and farm-data views are future work.
+- The **Android app** uses the REST API for initial enrollment only. Worker
+  messaging through CloudAMQP is future work; task delivery is not yet designed.
+- The future **cloud queue** should hold messages while the PC is offline, subject to the
   provider's retention and capacity limits. Queue acceptance is not proof the
   PC has processed a message.
-- The **background worker** receives queued messages, validates device
+- The future **background worker** should receive queued messages, validate device
   signatures and permissions, calls the relevant domain service, and
-  acknowledges messages after durable saving.
-- The **local database** stores identities, tasks, farm records and processed
-  message IDs. It must be backed up and restores should be tested.
+  and acknowledge messages after durable saving.
+- The future **local database** should store identities, tasks, farm records and
+  processed message IDs. It must be backed up and restores should be tested.
 
-When the PC or ngrok is offline, the website, enrollment and task refresh are
-unavailable. The Android app retains previously downloaded tasks and unsent
-work locally. A PM can notify workers when the server is available for a
-manual refresh.
+When the PC or ngrok is offline, the website and enrollment are unavailable.
+The local Hello world screen remains available after enrollment. Offline task
+storage and message retry are future work.
 
 ### Component diagrams
 
@@ -104,27 +135,27 @@ manual refresh.
   and revokes previous device keys. Reactivating a worker who has never
   enrolled does not register a device; restart enrollment to issue a usable code.
   Employee data and codes are in memory and disappear on restart; the
-  code-protection key is also process-local. Labor enrollment and login HTTP
-  endpoints are not implemented. Four-digit codes have limited entropy.
+  code-protection key is also process-local. Labor enrollment and test-only
+  challenge endpoints exist only in Development. Four-digit codes have limited entropy.
 - During worker enrollment, the worker receives a single-use, expiring code by
-  email and scans the QR endpoint. The app generates a key pair on the device, sends its public key
-  and code over HTTPS, and receives its user ID and shared broker connection
-  details. The private key remains on the phone.
-- Android Keystore protects the device key and backs secure storage for broker
-  credentials. The backend stores the registered public key and can revoke
-  it. A reset requires a new enrollment code and device key.
-- Broker credentials authenticate connections to CloudAMQP; they are separate
+  email and scans the QR containing the HTTPS API origin. The app generates a
+  key in Android Keystore and sends its public key, code and proof of key
+  possession over HTTPS. The backend returns a device key ID. The private key
+  stays on the phone; no broker credentials are issued in this sprint.
+- The backend can revoke the registered key during enrollment restart. Local
+  Hello world access does not check revocation.
+- Future broker credentials authenticate connections to CloudAMQP; they are separate
   from the worker's message signature. The initial pilot accepts shared broker
   access, including the risk that a phone with those credentials may be able
   to read or remove queued messages. Revoking a device key does not revoke
   shared broker access.
-- The PC verifies that the key is registered, checks the signature and worker
-  permissions, and uses unique message IDs to prevent duplicate processing.
+- The future PC worker must verify that the key is registered, check the signature and worker
+  permissions, and use unique message IDs to prevent duplicate processing.
   The signed message format and secure, replay-resistant authentication for
-  task refresh must be defined before implementation.
+  future task delivery must be defined before implementation.
 - Store message IDs and resulting records together before acknowledging a
   queue delivery. Handle temporary failures with retries and log invalid
-  messages. A later refresh may retrieve processing outcomes; that confirmation
+  messages. A later worker interaction may retrieve processing outcomes; that confirmation
   mechanism is not yet designed.
 
 CloudAMQP's free shared plan does not allow managing separate broker users and
@@ -144,8 +175,8 @@ Never commit credentials, private keys, enrollment codes or farm data.
 | Device enrollment | QR scanning and a one-time code over HTTPS |
 | Testing | xUnit for C#, focused frontend tests and Android device testing |
 
-The React Native app may require native Android integration for non-exportable
-key generation and signing. A compatible Android queue client or publishing
+The Android app uses native Android Keystore integration for non-exportable key
+generation and signing. A compatible Android queue client or publishing
 protocol remains to be selected and tested.
 
 ### Enrollment email configuration
@@ -192,22 +223,18 @@ pending and the backoffice reports the failure; restart enrollment to issue and
 send a new code. A successful send means the relay accepted the message, not
 that it reached the inbox.
 
-## Planned repository structure
+## Repository structure
 
 ```text
 diagrams/                     Component diagrams
 backend/
   Farm.Api/
-    Authentication/           PM login and worker enrollment
-    Tasks/                    Task endpoints and domain logic
-    WaterLevels/              Pump readings and domain logic
-    Messaging/                Cloud queue background worker
-    Data/                     Database and migrations
+    Auth/                     PM login and development worker enrollment
   Farm.Tests/                 Backend tests
-apps/
-  pm-web/                     React PM website
-  worker-android/             React Native worker app
+frontend/
+  backoffice/                 React PM website
+  android/                    React Native worker app
 ```
 
-These are placeholder directories, not runnable projects. Framework versions,
-package choices and setup commands will be documented as development begins.
+See [Android setup](frontend/android/README.md) and
+[backoffice setup](frontend/backoffice/README.md) for running and testing.

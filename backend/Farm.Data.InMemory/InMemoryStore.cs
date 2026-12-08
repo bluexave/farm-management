@@ -11,4 +11,5 @@ public sealed class InMemoryStore
     public List<DeviceKey> DeviceKeys { get; } = [];
     public List<AuthChallenge> AuthChallenges { get; } = [];
     public List<EnrollmentCode> EnrollmentCodes { get; } = [];
+    public Dictionary<string, int> EnrollmentFailures { get; } = new(StringComparer.Ordinal);
 }

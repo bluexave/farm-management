@@ -324,3 +324,48 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
 {
     public Task<int> SaveChangesAsync(CancellationToken ct) => Task.FromResult(0);
 }
+
+public sealed class InMemoryWorkerEnrollmentRepository(InMemoryStore store) : IWorkerEnrollmentRepository
+{
+    public WorkerEnrollmentResult TryEnroll(string codeHash, string publicKey, string fingerprint, DateTimeOffset now)
+    {
+        lock (store.SyncRoot)
+        {
+            store.EnrollmentFailures.TryGetValue(fingerprint, out var failures);
+            if (failures >= 5)
+                return new(WorkerEnrollmentStatus.Blocked);
+
+            var code = store.EnrollmentCodes.FirstOrDefault(c =>
+                c.CodeHash == codeHash && c.UsedAt is null && c.ExpiresAt > now);
+            var employee = code is null ? null : store.Employees.FirstOrDefault(e => e.Id == code.EmployeeId);
+            if (employee is null || employee.Role != RoleType.Labor || employee.Status != EmployeeStatus.Initialized)
+            {
+                store.EnrollmentFailures[fingerprint] = ++failures;
+                return new(failures >= 5 ? WorkerEnrollmentStatus.Blocked : WorkerEnrollmentStatus.InvalidCode);
+            }
+
+            var keyId = checked((store.DeviceKeys.Max(k => (int?)k.Id) ?? 0) + 1);
+            store.DeviceKeys.Add(new DeviceKey { Id = keyId, EmployeeId = employee.Id, PublicKey = publicKey, RegisteredAt = now });
+            code!.UsedAt = now;
+            employee.Status = EmployeeStatus.Ready;
+            store.EnrollmentFailures.Remove(fingerprint);
+            return new(WorkerEnrollmentStatus.Enrolled, keyId);
+        }
+    }
+
+    public IReadOnlyList<string> ListBlocked()
+    {
+        lock (store.SyncRoot)
+            return store.EnrollmentFailures.Where(pair => pair.Value >= 5).Select(pair => pair.Key).ToArray();
+    }
+
+    public bool Unblock(string fingerprint)
+    {
+        lock (store.SyncRoot)
+        {
+            if (!store.EnrollmentFailures.TryGetValue(fingerprint, out var failures) || failures < 5)
+                return false;
+            return store.EnrollmentFailures.Remove(fingerprint);
+        }
+    }
+}

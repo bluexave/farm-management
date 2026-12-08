@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950" role="img" aria-labelledby="title description">
   <title id="title">Component 4: ASP.NET Core REST API</title>
-  <desc id="description">One REST API handles PM and worker authentication, water-level reads, task creation, and task retrieval. The API and queue worker share domain services and the database.</desc>
+  <desc id="description">The API currently handles admin authentication, employee management, and development-only worker enrollment. Other services shown are future work.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -16,7 +16,7 @@
   </defs>
   <rect width="1400" height="950" fill="#f8fafc"/>
   <text x="50" y="58" class="title">Component 4: ASP.NET Core REST API</text>
-  <text x="50" y="90" class="subtitle">One API for the PM website and worker app · hosted on the private PC</text>
+  <text x="50" y="90" class="subtitle">Current: admin and worker enrollment · readings, tasks and queue worker are future work</text>
   <rect x="45" y="135" width="260" height="205" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
   <text x="65" y="175" class="heading">API clients</text>
   <text x="65" y="215" class="text">PM React website</text>
@@ -26,32 +26,32 @@
   <text x="395" y="175" class="heading">REST API · protected endpoints</text>
   <rect x="395" y="205" width="600" height="145" rx="12" class="box"/>
   <text x="415" y="238" class="label">Authentication / enrollment</text>
-  <text x="415" y="269" class="text">PM login; worker submits one-time code and public key.</text>
-  <text x="415" y="296" class="text">Register key; return user ID and shared broker details.</text>
-  <text x="415" y="323" class="small">Worker private key stays on the phone. PM can revoke a device key.</text>
+  <text x="415" y="269" class="text">Admin login; worker submits code and signed public key proof.</text>
+  <text x="415" y="296" class="text">Register key; return device key ID. Five failures block key.</text>
+  <text x="415" y="323" class="small">Private key stays on the phone; admin can restart enrollment or unblock.</text>
   <rect x="395" y="375" width="600" height="105" rx="12" class="box"/>
-  <text x="415" y="408" class="label">GET water-depth readings</text>
+  <text x="415" y="408" class="label">Future: GET water-depth readings</text>
   <text x="415" y="440" class="text">Return saved pump readings to the authorized PM.</text>
   <rect x="395" y="505" width="600" height="105" rx="12" class="box"/>
-  <text x="415" y="538" class="label">POST tasks</text>
+  <text x="415" y="538" class="label">Future: POST tasks</text>
   <text x="415" y="570" class="text">Validate and create tasks and worker assignments.</text>
   <rect x="395" y="635" width="600" height="95" rx="12" class="box"/>
-  <text x="415" y="668" class="label">GET tasks</text>
-  <text x="415" y="699" class="text">PM views tasks; workers receive only their assignments.</text>
+  <text x="415" y="668" class="label">Future: GET tasks for PM</text>
+  <text x="415" y="699" class="text">Worker task delivery through the queue is not yet designed.</text>
   <rect x="1070" y="250" width="285" height="180" rx="14" fill="#fff" stroke="#16a34a" stroke-width="2"/>
   <text x="1090" y="285" class="label">C# domain services</text>
   <text x="1090" y="318" class="text">Authentication</text>
   <text x="1090" y="345" class="text">Tasks</text>
   <text x="1090" y="372" class="text">Water-level readings</text>
   <rect x="1070" y="500" width="285" height="130" rx="14" fill="#fff" stroke="#16a34a" stroke-width="2"/>
-  <text x="1090" y="535" class="label">One local database</text>
-  <text x="1090" y="568" class="text">Users, keys, tasks,</text>
-  <text x="1090" y="595" class="text">readings and message IDs</text>
+  <text x="1090" y="535" class="label">In-memory store</text>
+  <text x="1090" y="568" class="text">Users, codes and keys</text>
+  <text x="1090" y="595" class="text">lost on process restart</text>
   <path d="M 305 235 L 367 235" class="line"/>
   <path d="M 995 425 L 1030 425 L 1030 340 L 1067 340" class="line"/>
   <path d="M 1212 430 L 1212 497" class="line"/>
   <rect x="45" y="795" width="1310" height="110" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
-  <text x="70" y="830" class="label">Worker submissions follow a separate path</text>
+  <text x="70" y="830" class="label">Future: worker submissions follow a separate path</text>
   <text x="70" y="860" class="text">The queue background worker calls the C# water-level service directly; it does not POST to this REST API.</text>
-  <text x="70" y="884" class="small">The API and background worker share the same application, domain services and database.</text>
+  <text x="70" y="884" class="small">The queue worker and persistent database are not implemented.</text>
 </svg>

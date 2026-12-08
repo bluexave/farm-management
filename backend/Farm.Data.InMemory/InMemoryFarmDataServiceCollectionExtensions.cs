@@ -14,6 +14,7 @@ public static class InMemoryFarmDataServiceCollectionExtensions
         services.AddScoped<IDeviceKeyRepository, InMemoryDeviceKeyRepository>();
         services.AddScoped<IAuthChallengeRepository, InMemoryAuthChallengeRepository>();
         services.AddScoped<IEnrollmentRepository, InMemoryEnrollmentRepository>();
+        services.AddScoped<IWorkerEnrollmentRepository, InMemoryWorkerEnrollmentRepository>();
         services.AddScoped<IUnitOfWork, InMemoryUnitOfWork>();
         return services;
     }

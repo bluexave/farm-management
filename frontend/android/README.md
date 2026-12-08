@@ -1,0 +1,78 @@
+# Worker Android app (development only)
+
+This React Native app performs one-time HTTPS enrollment and displays Hello
+world. Later launches only check the local Android Keystore key and enrollment
+marker. They do not authenticate with the server, check revocation, or connect
+to a queue. Queue messages and durable retries are future work.
+
+## Prerequisites and build
+
+- Node.js 22.11 or later and JDK 17 or later.
+- Android SDK, platform, build tools, NDK and emulator or an Android device;
+  versions are specified in `android/build.gradle`. Configure `ANDROID_HOME`.
+- An HTTPS-accessible Development API and public backoffice login page. The
+  backend currently stores all data in memory and has known mock credentials:
+  use disposable test data and a restricted test environment only.
+
+From `frontend\android` run:
+
+```powershell
+npm ci
+cd android
+.\gradlew.bat assembleRelease
+```
+
+The resulting `app\build\outputs\apk\release\app-release.apk` is a
+self-contained **debug-signed development APK**. Share it privately and install
+it manually on test devices; allow installation from the chosen source on the
+device. It is not production-signed and must not be used for production. The
+default Android debug keystore is local to the build machine.
+Keep the same debug keystore for updates to an installed APK; a differently
+signed APK requires uninstalling the old app and enrolling again.
+
+On Windows, if native compilation fails because paths are too long, set
+`GRADLE_USER_HOME` to a short directory before running Gradle.
+
+## Enrollment and recovery
+
+1. An admin creates a labor employee with an email address. Configure SMTP as
+   described in the root README; the email contains a four-digit single-use
+   code.
+2. On another screen, open the trusted HTTPS backoffice login page and select
+   **Enroll a labor device**. In the app scan its QR, verify the displayed
+   address with the admin, enter the code and select **Enroll**.
+3. If five codes fail, send the displayed fingerprint to the admin, who can
+   unblock it in Employee Management. Reinstalling can bypass the block; this
+   is not secure against brute force.
+4. If enrollment may have succeeded but its response was lost, or the key was
+   lost, ask the admin to restart enrollment and issue a new code. A backend
+   restart loses all records and requires recreating the employee. On an
+   already-enrolled phone, select **Reset enrollment** after the admin has
+   restarted enrollment. Reset removes the local key but does not revoke it
+   server-side; only the admin's restart does that.
+
+## Verification
+
+Run `npm test -- --runInBand` and `npx tsc --noEmit`. For the real Android
+Keystore integration test, start a Development API over trusted HTTPS, create a
+fresh labor employee, and use its code once. With an emulator/device connected,
+run from the `android` directory:
+
+```powershell
+.\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.apiBase=https://YOUR-TEST-API" "-Pandroid.testInstrumentationRunnerArguments.code=YOUR-TEST-CODE"
+```
+
+The test enrolls a temporary key using the app's Android Keystore module,
+verifies a signed challenge through the development-only API and checks replay
+and tampering rejection. It removes its temporary key and consumes the code,
+so restart enrollment before enrolling the real test app. Arguments can be
+visible in command history and process listings; use only disposable test
+codes. Without both arguments the integration test is skipped, not passed.
+
+For an isolated local TLS fixture, the test also accepts a base64-encoded
+`testCertificate` instrumentation argument as its sole trust anchor; this
+does not change the app's TLS trust. The optional `leaveAppEnrolled=true` test
+argument uses the app's real key and enrollment state instead of temporary
+state so the Hello world screen can be checked after replacing the debug app
+with the release APK. It is allowed only on an emulator without existing app
+enrollment; use a disposable emulator.
