@@ -27,7 +27,7 @@ export const Dashboard: React.FC = () => {
       <div className="dashboard-content">
         <div className="welcome-card">
           <h2>Welcome, <span className="username">{username}</span>! 👋</h2>
-          <p>You have successfully logged in to the Farm Management System.</p>
+          <p>You have successfully logged in to the SylvaOps System.</p>
         </div>
 
         <div className="info-grid">

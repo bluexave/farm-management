@@ -20,7 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({ destination, destinationLabel })
   return (
     <nav className="navbar">
       <div className="navbar-content">
-        <h1 className="navbar-title">🌾 Farm Management</h1>
+        <h1 className="navbar-title">🌾 SylvaOps</h1>
         <div className="nav-buttons">
           <button onClick={() => navigate(destination)} className="nav-link">
             {destinationLabel}

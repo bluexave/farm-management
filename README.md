@@ -193,8 +193,8 @@ For development, store both credentials in .NET user secrets (loaded when the
 API runs in the Development environment):
 
 ```powershell
-dotnet user-secrets set "Smtp:Username" "<yahoo-email>" --project backend\Farm.Api
-dotnet user-secrets set "Smtp:Password" "<yahoo-app-password>" --project backend\Farm.Api
+dotnet user-secrets set "Smtp:Username" "<yahoo-email>" --project backend\Sylva.Api
+dotnet user-secrets set "Smtp:Password" "<yahoo-app-password>" --project backend\Sylva.Api
 ```
 
 User secrets are not encrypted; restrict access to the developer account.
@@ -228,9 +228,9 @@ that it reached the inbox.
 ```text
 diagrams/                     Component diagrams
 backend/
-  Farm.Api/
+  Sylva.Api/
     Auth/                     PM login and development worker enrollment
-  Farm.Tests/                 Backend tests
+  Sylva.Tests/                 Backend tests
 frontend/
   backoffice/                 React PM website
   android/                    React Native worker app

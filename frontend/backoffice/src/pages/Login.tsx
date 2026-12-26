@@ -35,7 +35,7 @@ export const Login: React.FC = () => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>🌾 Farm Management</h1>
+        <h1>🌾 SylvaOps</h1>
         <p className="subtitle">Admin Login</p>
 
         <form onSubmit={handleLogin}>

@@ -31,12 +31,12 @@ Push-Location frontend\backoffice
 npm ci
 npm run build
 Pop-Location
-New-Item -ItemType Directory -Force backend\Farm.Api\wwwroot | Out-Null
-Copy-Item -Recurse -Force frontend\backoffice\build\* backend\Farm.Api\wwwroot
+New-Item -ItemType Directory -Force backend\Sylva.Api\wwwroot | Out-Null
+Copy-Item -Recurse -Force frontend\backoffice\build\* backend\Sylva.Api\wwwroot
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:ASPNETCORE_URLS = 'http://localhost:5266'
 $env:Spa__ServeStaticFiles = 'true'
-dotnet run --project backend\Farm.Api --no-launch-profile
+dotnet run --project backend\Sylva.Api --no-launch-profile
 ```
 
 In another terminal, route the trusted ngrok HTTPS URL to
