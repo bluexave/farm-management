@@ -79,7 +79,7 @@ export const Login: React.FC = () => {
             {apiAddress ? (
               <>
                 <p>Open the worker app and scan this QR code from another screen. Enter the code sent to your email in the app.</p>
-                <QRCodeSVG value={apiAddress} title="Worker enrollment API address" />
+                <QRCodeSVG value={apiAddress} title="SylvaLens enrollment API address" />
                 <p>API address: <code>{apiAddress}</code></p>
               </>
             ) : <p>A public HTTPS API address must be configured before enrollment.</p>}
