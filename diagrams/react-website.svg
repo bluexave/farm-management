@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="810" viewBox="0 0 1400 810" role="img" aria-labelledby="title description">
-  <title id="title">Component 3: PM React website</title>
-  <desc id="description">The React backoffice offers admin employee management and a public worker enrollment QR through the ngrok-exposed REST API.</desc>
+  <title id="title">Component 3: SylvaOps backoffice</title>
+  <desc id="description">SylvaOps and Sylva.Api can be served by one ASP.NET Core Windows Service through a restricted HTTPS tunnel.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -15,10 +15,10 @@
     </style>
   </defs>
   <rect width="1400" height="810" fill="#f8fafc"/>
-  <text x="50" y="58" class="title">Component 3: PM React website</text>
+  <text x="50" y="58" class="title">Component 3: SylvaOps backoffice</text>
   <text x="50" y="90" class="subtitle">Backoffice login and employee management; public QR setup for worker enrollment</text>
   <rect x="45" y="135" width="650" height="480" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
-  <text x="70" y="175" class="heading">React website in the PM's browser</text>
+  <text x="70" y="175" class="heading">SylvaOps in the PM's browser</text>
   <rect x="70" y="205" width="270" height="135" rx="12" class="box"/>
   <text x="90" y="238" class="label">Authenticate</text>
   <text x="90" y="270" class="text">PM signs in to access</text>
@@ -36,16 +36,16 @@
   <text x="385" y="450" class="text">Admin matches fingerprint</text>
   <text x="385" y="476" class="text">and clears the device block.</text>
   <rect x="785" y="205" width="235" height="130" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
-  <text x="815" y="250" class="heading">ngrok HTTPS</text>
-  <text x="805" y="282" class="small">Same address for all clients</text>
+  <text x="805" y="250" class="heading">HTTPS tunnel</text>
+  <text x="805" y="282" class="small">Cloudflare Tunnel or ngrok</text>
   <rect x="1090" y="195" width="265" height="150" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
-  <text x="1110" y="235" class="heading">PC REST API</text>
-  <text x="1110" y="270" class="text">Auth and enrollment</text>
+  <text x="1110" y="235" class="heading">Sylva.Api service</text>
+  <text x="1110" y="270" class="text">SylvaOps + API</text>
   <text x="1110" y="298" class="text">In-memory data only</text>
   <path d="M 665 270 L 782 270" class="line"/>
   <path d="M 1020 270 L 1087 270" class="line"/>
   <rect x="45" y="660" width="1310" height="100" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
   <text x="70" y="695" class="label">Request types</text>
-  <text x="70" y="726" class="text">Employee management and enrollment use the API. Readings, tasks and the queue remain future work.</text>
-  <text x="70" y="749" class="small">The PC and ngrok must be online for the website and API to be available.</text>
+  <text x="70" y="726" class="text">Employee management and enrollment use Sylva.Api. Readings, tasks and the queue remain future work.</text>
+  <text x="70" y="749" class="small">The PC, Windows Service and configured tunnel must be online for remote access.</text>
 </svg>

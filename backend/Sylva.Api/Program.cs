@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddWindowsService();
 builder.Services.AddHostingSettings(builder.Configuration);
 builder.Services.AddSylvaBusiness(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options =>

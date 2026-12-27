@@ -1,8 +1,9 @@
 # Farm Management
 
-Farm management prototype with a React backoffice, ASP.NET Core API, and a
-development-only Android worker enrollment app. Most farm workflows in the
-diagrams remain planned.
+Farm management prototype with **SylvaOps**, a React backoffice;
+**Sylva.Api**, an ASP.NET Core API; and **SylvaLens**, a development-only
+Android worker enrollment app. Most farm workflows in the diagrams remain
+planned.
 
 ## Why build this app?
 
@@ -33,7 +34,7 @@ and task progress visible. Beyond enrollment, these workflows are not yet implem
 - Worker task delivery through the queue is still to be designed.
 - Workers record a pump's water depth and timestamp before and after use,
   plus an estimate of the tank's fill level and an optional comment.
-- The app saves work locally and submits signed messages through the cloud
+- SylvaLens saves work locally and submits signed messages through the cloud
   queue. The PC imports them when it is online.
 
 Depth readings need a consistent measurement reference and units. Tank fill is
@@ -49,11 +50,11 @@ management.
 ## Current sprint
 
 The admin creates a labor employee and emails a four-digit enrollment code.
-On the public backoffice login screen the worker selects **Enroll a labor
-device** and scans the QR code on another screen with the Android app. After
+On the public SylvaOps login screen the worker selects **Enroll a labor
+device** and scans the QR code on another screen with SylvaLens. After
 confirming the trusted HTTPS address, the worker enters the code in the app.
-The API registers the phone's public key and the app displays **Hello world**.
-Later launches check the locally stored device key and do not contact the API.
+Sylva.Api registers the phone's public key and SylvaLens displays **Hello world**.
+Later launches check the locally stored device key and do not contact Sylva.Api.
 This is not a fresh server login and cannot detect a revoked key or locked user.
 
 After five incorrect codes, the public key is blocked. The phone displays its
@@ -69,39 +70,42 @@ recreating the worker before relying on future server interactions. If an
 enrollment response is lost, ask an admin to restart enrollment and issue a new
 code rather than assuming success.
 
-The API enrollment and device-test routes are available only in the Development
-environment. Development also includes known mock admin credentials. Anyone
-who can reach that environment may be able to take over test accounts; sharing
-an ngrok URL is not access control. Use an appropriately restricted test
-environment, never real data, and stop the tunnel when testing ends.
+The Sylva.Api enrollment and device-test routes are available only in the Development
+environment. Known mock admin credentials are seeded in all environments.
+Anyone who can reach Sylva.Api may be able to take over test accounts; a tunnel
+URL is not access control. Use an appropriately restricted test environment,
+never real data, and stop the tunnel when testing ends.
 
 ## Architecture
 
 ```text
-Worker Android app -- HTTPS enrollment --> ASP.NET Core monolith (in memory)
-          |
-          +-- local enrolled key --> Hello world
+SylvaOps browser / SylvaLens -- HTTPS --> restricted tunnel
+                                                  |
+                                       Windows Service on private PC
+                                       Sylva.Api serves SylvaOps + API
+                                       (in-memory data)
 
 Future, not implemented:
-Worker Android app -- signed submissions --> CloudAMQP queue
+SylvaLens -- signed submissions --> CloudAMQP queue
                                                    |
                                            PC background worker
                                                    |
                                                    v
-PM React website -- HTTPS via ngrok --> ASP.NET Core monolith
-                                           domain services
-                                             |
-                                      local database
+                                      shared domain services
+                                                |
+                                         local database
 ```
 
-The intended REST API and background queue worker will run inside **one ASP.NET Core
+The Windows Service is an optional deployment mode for Sylva.Api; normal
+`dotnet run` and React `npm start` development remain available.
+Sylva.Api and the intended background queue worker will run inside **one ASP.NET Core
 application** on the private PC and share the same domain services and
 database. The worker calls C# services directly; it does not send an internal
-HTTP request to the REST API.
+HTTP request to Sylva.Api.
 
-- The **PM website** currently uses the REST API for authentication and
+- **SylvaOps** currently uses Sylva.Api for authentication and
   employee management. Tasks and farm-data views are future work.
-- The **Android app** uses the REST API for initial enrollment only. Worker
+- **SylvaLens** uses Sylva.Api for initial enrollment only. Worker
   messaging through CloudAMQP is future work; task delivery is not yet designed.
 - The future **cloud queue** should hold messages while the PC is offline, subject to the
   provider's retention and capacity limits. Queue acceptance is not proof the
@@ -112,16 +116,17 @@ HTTP request to the REST API.
 - The future **local database** should store identities, tasks, farm records and
   processed message IDs. It must be backed up and restores should be tested.
 
-When the PC or ngrok is offline, the website and enrollment are unavailable.
+When the PC, Windows Service or configured tunnel is offline, remote website
+access and enrollment are unavailable.
 The local Hello world screen remains available after enrollment. Offline task
 storage and message retry are future work.
 
 ### Component diagrams
 
 - [Cloud queue](diagrams/cloud-message-queue.svg)
-- [Worker Android app](diagrams/android-app.svg)
-- [PM React website](diagrams/react-website.svg)
-- [REST API](diagrams/rest-api.svg)
+- [SylvaLens Android app](diagrams/android-app.svg)
+- [SylvaOps backoffice](diagrams/react-website.svg)
+- [Sylva.Api REST API](diagrams/rest-api.svg)
 - [Background queue service](diagrams/background-service.svg)
 
 ## Authentication and messaging
@@ -167,21 +172,21 @@ Never commit credentials, private keys, enrollment codes or farm data.
 
 | Component | Proposed technology |
 | --- | --- |
-| Backend | C# and ASP.NET Core REST API with a hosted background service |
+| Sylva.Api | C# and ASP.NET Core REST API with a planned hosted background service |
 | Database | SQLite and Entity Framework Core on the private PC |
 | Cloud queue | CloudAMQP, with the RabbitMQ .NET client on the PC |
-| PM website | React and TypeScript, served through ngrok |
-| Worker app | React Native and TypeScript, Android Keystore and local SQLite |
+| SylvaOps | React and TypeScript, served by Sylva.Api through an HTTPS tunnel |
+| SylvaLens | React Native and TypeScript, Android Keystore and local SQLite |
 | Device enrollment | QR scanning and a one-time code over HTTPS |
 | Testing | xUnit for C#, focused frontend tests and Android device testing |
 
-The Android app uses native Android Keystore integration for non-exportable key
+SylvaLens uses native Android Keystore integration for non-exportable key
 generation and signing. A compatible Android queue client or publishing
 protocol remains to be selected and tested.
 
 ### Enrollment email configuration
 
-The business layer sends enrollment email through SMTP with STARTTLS. The API's
+The business layer sends enrollment email through SMTP with STARTTLS. Sylva.Api's
 `appsettings.json` defaults to Yahoo Mail (`smtp.mail.yahoo.com`, port `587`);
 change `Smtp:Host` and `Smtp:Port` there or through configuration overrides.
 The SMTP username and password are required and must not be committed. For Yahoo,
@@ -197,31 +202,105 @@ dotnet user-secrets set "Smtp:Username" "<yahoo-email>" --project backend\Sylva.
 dotnet user-secrets set "Smtp:Password" "<yahoo-app-password>" --project backend\Sylva.Api
 ```
 
-User secrets are not encrypted; restrict access to the developer account.
-For IIS, configure `Smtp__Username` and `Smtp__Password` as environment
-variables for the ASP.NET Core application in the deployed IIS configuration
-(`system.webServer/aspNetCore/environmentVariables` in the deployed
-`web.config`), or supply them from a protected server-side secret store.
-For example, add these entries under the existing `aspNetCore` element on the
-server, substituting the actual values:
-
-```xml
-<environmentVariables>
-  <environmentVariable name="Smtp__Username" value="&lt;yahoo-email&gt;" />
-  <environmentVariable name="Smtp__Password" value="&lt;yahoo-app-password&gt;" />
-</environmentVariables>
-```
-
-The double underscore maps to the configuration colon. Do not put credentials
-in a source-controlled `web.config`: IIS configuration may store environment
-variable values as plaintext, so restrict file and configuration access to
-administrators and the application identity, protect backups, and recycle the
-application pool after updating them.
+User secrets are not encrypted; restrict access to the developer account. A
+Windows Service runs under its own account and does not inherit the
+interactive user's secrets or terminal environment. Supply credentials through
+a protected server-side secret store or a deployed environment-specific
+settings file, readable only by administrators and the service identity.
+Settings files can contain plaintext: protect backups, keep them out of source
+control, and provision them again for each release. Do not put credentials in
+service command-line arguments.
 
 If the relay is not configured or rejects a message, the employee remains
-pending and the backoffice reports the failure; restart enrollment to issue and
+pending and SylvaOps reports the failure; restart enrollment to issue and
 send a new code. A successful send means the relay accepted the message, not
 that it reached the inbox.
+
+## Windows demo hosting
+
+The published Sylva.Api can run directly as a native Windows Service and serve
+the built SylvaOps website and `/api` from the same origin. The service starts at boot;
+NSSM and IIS are not required. A separate HTTPS tunnel process is needed for
+remote access. This is a **restricted test deployment, not production-ready**:
+all environments seed known mock credentials and lose in-memory data on restart.
+Enrollment and test routes are available only in Development, which also
+disables static files by default. A tunnel alone does not provide access control.
+
+Restrict the public hostname to known testers at the edge, including the
+Android device's actual public IP, and verify the restriction from outside
+before exposing the demo. Browser-only Cloudflare Access authentication does
+not automatically authorize SylvaLens's direct enrollment API request;
+do not bypass access controls without another effective restriction. Use
+disposable data and stop the tunnel when the test ends.
+
+### Build a release
+
+On the build machine, install the .NET 10 SDK and Node.js. From the repository
+root, with SylvaOps dependencies already installed, run:
+
+```powershell
+$release = 'C:\Deploy\SylvaOps\releases\demo-001'
+if (Test-Path $release) { throw 'Choose a new release folder.' }
+Push-Location frontend\backoffice
+$previousApiBase = $env:REACT_APP_API_BASE_URL
+try {
+    $env:REACT_APP_API_BASE_URL = '/api'
+    npm run build
+    if ($LASTEXITCODE -ne 0) { throw 'Backoffice build failed.' }
+} finally {
+    $env:REACT_APP_API_BASE_URL = $previousApiBase
+    Pop-Location
+}
+dotnet publish backend\Sylva.Api\Sylva.Api.csproj -c Release -r win-x64 --self-contained true -o $release
+if ($LASTEXITCODE -ne 0) { throw 'API publish failed.' }
+New-Item -ItemType Directory -Force (Join-Path $release 'wwwroot') | Out-Null
+Copy-Item -Recurse -Force frontend\backoffice\build\* (Join-Path $release 'wwwroot')
+```
+
+Run `npm ci` in `frontend\backoffice` first if dependencies are missing.
+The build-time `/api` override is restored in the terminal afterward; it
+doesn't change the development default. Check that no
+`REACT_APP_PUBLIC_API_BASE_URL` setting in the environment or local `.env`
+files points the QR at a different origin. Use a fresh release folder for each
+build so stale static assets are not retained. The self-contained publish
+includes the .NET runtime; use the RID for the target Windows architecture.
+
+### Register and operate the service
+
+On the host, copy the release to the intended path. Create a dedicated service
+account, grant it **Log on as a service** and read/execute access to the release
+folder, and provision SMTP credentials for that account as described above.
+Check the service name and port are unused; do not run an old NSSM or IIS
+instance on the same address and port. From elevated PowerShell, for the
+example release path, register a service named `SylvaOps` that runs Sylva.Api
+and serves the SylvaOps website:
+
+```powershell
+$binary = '"C:\Deploy\SylvaOps\releases\demo-001\Sylva.Api.exe" --urls http://127.0.0.1:5266 --environment Development --Spa:ServeStaticFiles=true'
+New-Service -Name 'SylvaOps' -DisplayName 'SylvaOps' -BinaryPathName $binary -Credential (Get-Credential) -StartupType Automatic
+sc.exe failure SylvaOps reset= 86400 actions= restart/5000/restart/5000/restart/60000
+Start-Service SylvaOps
+Get-Service SylvaOps
+```
+
+The explicit Development environment enables worker enrollment, and the SPA
+override enables the website despite Development defaults. Configure Windows
+Service recovery and inspect the Application and System event logs if startup
+fails. Recovery after an unexpected failure does not guarantee recovery from
+every clean application exit. The service account needs appropriate Event Log
+source permissions; an administrator may need to create the source.
+
+Verify `http://127.0.0.1:5266` locally, then configure a named Cloudflare Tunnel
+service and hostname to forward to that address. Configure and verify the
+access restriction before enabling internet access. Check the HTTPS website and
+POST login request, then test enrollment from the allowed Android device.
+Reboot the host and verify both services and the external URL recover. The
+computer and network must remain online. A Cloudflare account, suitable domain,
+and `cloudflared` service configuration are separate prerequisites.
+
+To deploy an update, build another release, stop the service, update its binary
+path to the new release and start it again. Keep the prior release for rollback.
+Restarting resets all users, enrollment codes, sessions and device registrations.
 
 ## Repository structure
 
@@ -232,9 +311,9 @@ backend/
     Auth/                     PM login and development worker enrollment
   Sylva.Tests/                 Backend tests
 frontend/
-  backoffice/                 React PM website
-  android/                    React Native worker app
+  backoffice/                 SylvaOps React PM website
+  android/                    SylvaLens React Native worker app
 ```
 
-See [Android setup](frontend/android/README.md) and
-[backoffice setup](frontend/backoffice/README.md) for running and testing.
+See [SylvaLens setup](frontend/android/README.md) and
+[SylvaOps setup](frontend/backoffice/README.md) for running and testing.

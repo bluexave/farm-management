@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="930" viewBox="0 0 1400 930" role="img" aria-labelledby="title description">
-  <title id="title">Component 2: Worker Android app</title>
-  <desc id="description">This sprint enrolls a device through the REST API and displays Hello world. Queue messaging is future work.</desc>
+  <title id="title">Component 2: SylvaLens Android app</title>
+  <desc id="description">SylvaLens enrolls a device through Sylva.Api and displays Hello world. Queue messaging is future work.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -15,10 +15,10 @@
     </style>
   </defs>
   <rect width="1400" height="930" fill="#f8fafc"/>
-  <text x="50" y="58" class="title">Component 2: Worker Android app</text>
+  <text x="50" y="58" class="title">Component 2: SylvaLens Android app</text>
   <text x="50" y="90" class="subtitle">Current sprint: one-time enrollment and local Hello world · queue flows are future work</text>
   <rect x="45" y="130" width="800" height="645" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
-  <text x="70" y="170" class="heading">Android app</text>
+  <text x="70" y="170" class="heading">SylvaLens</text>
   <rect x="70" y="200" width="350" height="160" rx="12" class="box"/>
   <text x="90" y="233" class="label">Enrollment · one-time setup</text>
   <text x="90" y="264" class="text">Scan QR; enter one-time code.</text>
@@ -45,7 +45,7 @@
   <text x="480" y="555" class="small">Queue acceptance is not PC processing.</text>
   <path d="M 420 500 L 457 500" class="line"/>
   <rect x="915" y="195" width="430" height="170" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
-  <text x="940" y="233" class="heading">PC REST API via ngrok</text>
+  <text x="940" y="233" class="heading">Sylva.Api via HTTPS tunnel</text>
   <text x="940" y="270" class="text">Initial enrollment only</text>
   <text x="940" y="299" class="text">HTTPS; PC and tunnel must be online.</text>
   <rect x="915" y="405" width="430" height="185" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>

@@ -1,29 +1,33 @@
-# Getting Started with Create React App
+# SylvaOps backoffice
 
-This is the React backoffice. For the worker Android app, see
-[Android setup](../android/README.md).
+SylvaOps is the React backoffice and uses the Sylva.Api backend. For the
+SylvaLens worker Android app, see [SylvaLens setup](../android/README.md).
+
+For the always-on Windows Service deployment, including the combined website
+and Sylva.Api, see [Windows demo hosting](../../README.md#windows-demo-hosting).
+`npm start` remains a development server and does not install a service.
 
 ## Development enrollment QR
 
 The public login page offers **Enroll a labor device**. It displays the current
-HTTPS origin as a QR; when the API is at another origin, set
+HTTPS origin as a QR; when Sylva.Api is at another origin, set
 `REACT_APP_PUBLIC_API_BASE_URL` to its HTTPS origin before building. Use an
 origin without a path, query, credentials or trailing API segment. Set
-`REACT_APP_API_BASE_URL` to the backoffice API base including `/api` if it is
+`REACT_APP_API_BASE_URL` to the Sylva.Api base including `/api` if it is
 not on the same origin. On plain HTTP local development the existing default
 is `http://localhost:5266/api` and the QR requires an explicit HTTPS origin.
 Create React App embeds these settings at build time; rebuild after changes.
 Do not put secrets in these settings.
 
-Serve the build and API under the trusted ngrok HTTPS origin, or configure the
+Serve the SylvaOps build and Sylva.Api under a trusted HTTPS tunnel origin, or configure the
 API origin and CORS explicitly. Worker enrollment routes are Development-only.
 The Development API uses in-memory data and known mock credentials, so expose
 it only in a restricted test environment with disposable data. Share the trusted
-backoffice link manually; showing the QR on another screen lets the phone scan
+SylvaOps link manually; showing the QR on another screen lets the phone scan
 it. The QR contains no code or credentials.
 
 For a same-origin development test, from the repository root build the
-backoffice, copy its output into the API web root, and run the API with the
+SylvaOps, copy its output into the Sylva.Api web root, and run Sylva.Api with the
 Development data provider and static files enabled:
 
 ```powershell
@@ -43,7 +47,7 @@ In another terminal, route the trusted ngrok HTTPS URL to
 `http://localhost:5266`. Ensure no local `REACT_APP_API_BASE_URL` overrides the
 same-origin setting. Configure SMTP before creating a worker, and stop the
 tunnel and API after the test. Static files are a build output and must be
-copied again after each backoffice rebuild.
+copied again after each SylvaOps rebuild.
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 

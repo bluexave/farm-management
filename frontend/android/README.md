@@ -1,6 +1,6 @@
-# Worker Android app (development only)
+# SylvaLens Android app (development only)
 
-This React Native app performs one-time HTTPS enrollment and displays Hello
+SylvaLens performs one-time HTTPS enrollment with Sylva.Api and displays Hello
 world. Later launches only check the local Android Keystore key and enrollment
 marker. They do not authenticate with the server, check revocation, or connect
 to a queue. Queue messages and durable retries are future work.
@@ -10,7 +10,7 @@ to a queue. Queue messages and durable retries are future work.
 - Node.js 22.11 or later and JDK 17 or later.
 - Android SDK, platform, build tools, NDK and emulator or an Android device;
   versions are specified in `android/build.gradle`. Configure `ANDROID_HOME`.
-- An HTTPS-accessible Development API and public backoffice login page. The
+- An HTTPS-accessible Development Sylva.Api and SylvaOps login page. The
   backend currently stores all data in memory and has known mock credentials:
   use disposable test data and a restricted test environment only.
 
@@ -38,7 +38,7 @@ On Windows, if native compilation fails because paths are too long, set
 1. An admin creates a labor employee with an email address. Configure SMTP as
    described in the root README; the email contains a four-digit single-use
    code.
-2. On another screen, open the trusted HTTPS backoffice login page and select
+2. On another screen, open the trusted HTTPS SylvaOps login page and select
    **Enroll a labor device**. In the app scan its QR, verify the displayed
    address with the admin, enter the code and select **Enroll**.
 3. If five codes fail, send the displayed fingerprint to the admin, who can
@@ -54,7 +54,7 @@ On Windows, if native compilation fails because paths are too long, set
 ## Verification
 
 Run `npm test -- --runInBand` and `npx tsc --noEmit`. For the real Android
-Keystore integration test, start a Development API over trusted HTTPS, create a
+Keystore integration test, start Sylva.Api in Development over trusted HTTPS, create a
 fresh labor employee, and use its code once. With an emulator/device connected,
 run from the `android` directory:
 

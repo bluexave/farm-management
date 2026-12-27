@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950" role="img" aria-labelledby="title description">
-  <title id="title">Component 4: ASP.NET Core REST API</title>
-  <desc id="description">The API currently handles admin authentication, employee management, and development-only worker enrollment. Other services shown are future work.</desc>
+  <title id="title">Component 4: Sylva.Api REST API</title>
+  <desc id="description">Sylva.Api and SylvaOps can run in one Windows Service. Sylva.Api handles admin authentication, employee management, and development-only worker enrollment.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -15,15 +15,15 @@
     </style>
   </defs>
   <rect width="1400" height="950" fill="#f8fafc"/>
-  <text x="50" y="58" class="title">Component 4: ASP.NET Core REST API</text>
+  <text x="50" y="58" class="title">Component 4: Sylva.Api REST API</text>
   <text x="50" y="90" class="subtitle">Current: admin and worker enrollment · readings, tasks and queue worker are future work</text>
   <rect x="45" y="135" width="260" height="205" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
   <text x="65" y="175" class="heading">API clients</text>
-  <text x="65" y="215" class="text">PM React website</text>
-  <text x="65" y="250" class="text">Worker Android app</text>
-  <text x="65" y="285" class="small">HTTPS via ngrok</text>
+  <text x="65" y="215" class="text">SylvaOps backoffice</text>
+  <text x="65" y="250" class="text">SylvaLens Android app</text>
+  <text x="65" y="285" class="small">HTTPS via tunnel</text>
   <rect x="370" y="135" width="650" height="620" rx="18" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
-  <text x="395" y="175" class="heading">REST API · protected endpoints</text>
+  <text x="395" y="175" class="heading">Sylva.Api · Windows Service hosting SylvaOps</text>
   <rect x="395" y="205" width="600" height="145" rx="12" class="box"/>
   <text x="415" y="238" class="label">Authentication / enrollment</text>
   <text x="415" y="269" class="text">Admin login; worker submits code and signed public key proof.</text>
@@ -52,6 +52,6 @@
   <path d="M 1212 430 L 1212 497" class="line"/>
   <rect x="45" y="795" width="1310" height="110" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
   <text x="70" y="830" class="label">Future: worker submissions follow a separate path</text>
-  <text x="70" y="860" class="text">The queue background worker calls the C# water-level service directly; it does not POST to this REST API.</text>
+  <text x="70" y="860" class="text">The queue background worker calls the C# water-level service directly; it does not POST to Sylva.Api.</text>
   <text x="70" y="884" class="small">The queue worker and persistent database are not implemented.</text>
 </svg>

@@ -4,12 +4,21 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
 
 namespace Sylva.Tests.Api;
 
 public sealed class HostingConfigurationTests(ApiFixture factory) : IClassFixture<ApiFixture>
 {
+    [Fact]
+    public void WhenRunningOutsideAWindowsServiceThenTheHostDoesNotUseWindowsServiceLifetime()
+    {
+        using var client = factory.CreateClient();
+
+        Assert.IsType<ConsoleLifetime>(factory.Services.GetRequiredService<IHostLifetime>());
+    }
+
     [Fact]
     public void WhenTheTestHostStartsThenTheDataProviderIsInMemory()
     {
