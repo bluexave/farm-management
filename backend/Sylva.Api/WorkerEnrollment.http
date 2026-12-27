@@ -4,7 +4,7 @@
 @deviceKeyId = 1
 @challengeId = REPLACE_WITH_CHALLENGE_ID
 
-### Development only. Use a valid P-256 SPKI public key and P1363 signature over farm-enrollment-v1:CODE.
+### Development only. Use a valid P-256 SPKI public key and P1363 signature over sylalens-enrollment-v1:CODE.
 POST {{baseUrl}}/api/auth/worker/enroll
 Content-Type: application/json
 

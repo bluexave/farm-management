@@ -42,7 +42,7 @@ class EnrollmentIntegrationTest {
       fun sign(value: String) = call { module.sign(value, it) } as String
       val publicKey = call { module.getPublicKey(it) } as String
       val enrollment = post(base, "/api/auth/worker/enroll", JSONObject()
-        .put("code", code).put("publicKey", publicKey).put("signature", sign("farm-enrollment-v1:$code")))
+        .put("code", code).put("publicKey", publicKey).put("signature", sign("sylvalens-enrollment-v1:$code")))
       assertEquals(200, enrollment.first)
       val id = enrollment.second.getInt("deviceKeyId")
       call { module.saveEnrollment(id, it) }

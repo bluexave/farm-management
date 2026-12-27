@@ -29,7 +29,7 @@ public sealed class SmtpEnrollmentEmailSender(IConfiguration configuration) : IE
         using var message = new MailMessage
         {
             From = from,
-            Subject = "Farm employee enrollment",
+            Subject = "SylvaLens Enrollment",
             Body = $"Your enrollment code is {code}. It expires at {expiresAt:u}. Only the most recently issued code can be used."
         };
         message.To.Add(recipient);
