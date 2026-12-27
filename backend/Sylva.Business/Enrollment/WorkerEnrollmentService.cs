@@ -24,7 +24,7 @@ public sealed class WorkerEnrollmentService(
                 return null;
             var canonicalKey = key.ExportSubjectPublicKeyInfo();
             var encodedKey = Convert.ToBase64String(canonicalKey);
-            if (!DeviceSignatures.Verify(encodedKey, $"farm-enrollment-v1:{code}", signature))
+            if (!DeviceSignatures.Verify(encodedKey, $"sylvalens-enrollment-v1:{code}", signature))
                 return null;
             var fingerprint = Convert.ToHexString(SHA256.HashData(canonicalKey));
             return repository.TryEnroll(codeHasher.Hash(code), encodedKey, fingerprint, time.GetUtcNow());

@@ -69,7 +69,7 @@ test('enrollment displays hello world only after the server and local save succe
     tree!.root.findByType(TextInput).props.onChangeText('1234');
   });
   await press('Enroll');
-  expect(device.sign).toHaveBeenCalledWith('farm-enrollment-v1:1234');
+  expect(device.sign).toHaveBeenCalledWith('sylvalens-enrollment-v1:1234');
   expect(device.saveEnrollment).toHaveBeenCalledWith(7);
   expect(JSON.stringify(tree!.toJSON())).toContain('Hello world');
 });

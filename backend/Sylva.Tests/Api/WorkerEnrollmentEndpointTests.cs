@@ -99,7 +99,7 @@ public sealed class WorkerEnrollmentEndpointTests(ApiFixture factory) : IClassFi
     }
 
     private static WorkerEnrollmentRequest Enrollment(ECDsa key, string code) =>
-        new(code, Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), Sign(key, $"farm-enrollment-v1:{code}"));
+        new(code, Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), Sign(key, $"sylvalens-enrollment-v1:{code}"));
 
     private static string Sign(ECDsa key, string payload) => Convert.ToBase64String(key.SignData(
         Encoding.UTF8.GetBytes(payload), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));

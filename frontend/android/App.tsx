@@ -61,7 +61,7 @@ function App() {
     setError('');
     try {
       const publicKey = await device.getPublicKey();
-      const signature = await device.sign(`farm-enrollment-v1:${code}`);
+      const signature = await device.sign(`sylvalens-enrollment-v1:${code}`);
       const response = await fetch(`${api}/api/auth/worker/enroll`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
