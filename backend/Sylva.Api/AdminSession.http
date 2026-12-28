@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:5266
+@sessionId = REPLACE-WITH-SESSION-ID
+
+### Sign in and copy sessionId from the response
+POST {{baseUrl}}/api/auth/admin/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin"
+}
+
+### Revoke the current session
+POST {{baseUrl}}/api/auth/admin/logout
+X-Session-Id: {{sessionId}}
+
+### A revoked session is rejected
+GET {{baseUrl}}/api/employees
+X-Session-Id: {{sessionId}}

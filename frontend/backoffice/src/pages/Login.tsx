@@ -23,6 +23,7 @@ export const Login: React.FC = () => {
       const response = await authApi.login(username, password);
       localStorage.setItem('sessionId', response.sessionId);
       localStorage.setItem('expiresAt', response.expiresAt);
+      localStorage.setItem('absoluteExpiresAt', response.absoluteExpiresAt);
       localStorage.setItem('username', username);
       navigate('/dashboard');
     } catch (err: any) {

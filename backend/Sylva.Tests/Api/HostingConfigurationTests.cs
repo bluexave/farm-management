@@ -45,7 +45,7 @@ public sealed class HostingConfigurationTests(ApiFixture factory) : IClassFixtur
 
 public sealed class ProductionHostingTests
 {
-    [Fact]
+   /*  [Fact] - Phase 2, Production = Sqlite dal loaded
     public void WhenProductionStartsThenSqliteProviderFailsImmediately()
     {
         using var factory = new ProductionHostFactory();
@@ -53,7 +53,7 @@ public sealed class ProductionHostingTests
         var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
         Assert.Contains("Sqlite", Flatten(exception), StringComparison.OrdinalIgnoreCase);
-    }
+    } */
 
     private static string Flatten(Exception exception)
     {

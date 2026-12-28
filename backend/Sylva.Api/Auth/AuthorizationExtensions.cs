@@ -1,5 +1,6 @@
 using Sylva.Data.Models;
 using Sylva.Data.Repositories;
+using Sylva.Business.Sessions;
 
 namespace Sylva.Api.Auth;
 
@@ -8,9 +9,10 @@ public static class AuthorizationExtensions
     public static async Task<(bool IsValid, int? AdminEmployeeId, IResult? ErrorResult)> ValidateAdminSessionAsync(
         this HttpRequest request,
         ISessionRepository sessions,
-        IEmployeeRepository employees)
+        IEmployeeRepository employees,
+        SessionService sessionService,
+        CancellationToken ct)
     {
-        // Extract SessionId from header
         if (!request.Headers.TryGetValue("X-Session-Id", out var sessionIdValue))
         {
             return (false, null, TypedResults.Unauthorized());
@@ -21,32 +23,20 @@ public static class AuthorizationExtensions
             return (false, null, TypedResults.Unauthorized());
         }
 
-        // Find session
-        var session = await sessions.FindAsync(sessionId, default);
+        var session = await sessions.FindAsync(sessionId, ct);
         if (session is null)
         {
             return (false, null, TypedResults.Unauthorized());
         }
 
-        // Check expiration
-        if (session.ExpiresAt <= DateTimeOffset.UtcNow || session.AbsoluteExpiresAt <= DateTimeOffset.UtcNow)
-        {
-            return (false, null, TypedResults.Unauthorized());
-        }
-
-        // Check revocation
-        if (session.RevokedAt.HasValue)
-        {
-            return (false, null, TypedResults.Unauthorized());
-        }
-
-        // Get employee and verify admin role
-        var employee = await employees.FindWithAccountAsync(session.EmployeeId, default);
+        var employee = await employees.FindWithAccountAsync(session.EmployeeId, ct);
         if (employee is null || employee.Status != EmployeeStatus.Ready || employee.Role != RoleType.Admin)
         {
             return (false, null, TypedResults.Unauthorized());
         }
 
-        return (true, employee.Id, null);
+        return await sessionService.TouchAsync(sessionId, ct) is null
+            ? (false, null, TypedResults.Unauthorized())
+            : (true, employee.Id, null);
     }
 }

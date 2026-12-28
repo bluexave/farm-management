@@ -13,6 +13,8 @@ to a queue. Queue messages and durable retries are future work.
 - An HTTPS-accessible Development Sylva.Api and SylvaOps login page. The
   backend currently stores all data in memory and has known mock credentials:
   use disposable test data and a restricted test environment only.
+- Tailscale installed and connected on the phone, with permission to reach the
+  host, for the [Tailscale Serve setup](../../README.md#tailscale-tunnel-setup).
 
 From `frontend\android` run:
 
@@ -38,7 +40,8 @@ On Windows, if native compilation fails because paths are too long, set
 1. An admin creates a labor employee with an email address. Configure SMTP as
    described in the root README; the email contains a four-digit single-use
    code.
-2. On another screen, open the trusted HTTPS SylvaOps login page and select
+2. Connect the phone to Tailscale. On another authorized device, open the
+   trusted Tailscale Serve HTTPS SylvaOps login page and select
    **Enroll a labor device**. In the app scan its QR, verify the displayed
    address with the admin, enter the code and select **Enroll**.
 3. If five codes fail, send the displayed fingerprint to the admin, who can

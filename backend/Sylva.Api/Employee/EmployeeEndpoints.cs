@@ -1,6 +1,7 @@
 using Sylva.Business.Employee;
 using Sylva.Data.Repositories;
 using Sylva.Api.Auth;
+using Sylva.Business.Sessions;
 
 namespace Sylva.Api.Employee;
 
@@ -28,12 +29,13 @@ public static class EmployeeEndpoints
         HttpRequest httpRequest,
         ISessionRepository sessions,
         IEmployeeRepository employees,
+        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
         // Validate admin session
         var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees);
+            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         
         if (!isValid)
             return errorResult!;
@@ -71,12 +73,13 @@ public static class EmployeeEndpoints
         HttpRequest httpRequest,
         ISessionRepository sessions,
         IEmployeeRepository employees,
+        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
         // Validate admin session
         var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees);
+            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         
         if (!isValid)
             return errorResult!;
@@ -105,12 +108,13 @@ public static class EmployeeEndpoints
         HttpRequest httpRequest,
         ISessionRepository sessions,
         IEmployeeRepository employees,
+        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
         // Validate admin session
         var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees);
+            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         
         if (!isValid)
             return errorResult!;
@@ -143,12 +147,13 @@ public static class EmployeeEndpoints
         HttpRequest httpRequest,
         ISessionRepository sessions,
         IEmployeeRepository employees,
+        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
         // Validate admin session
         var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees);
+            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         
         if (!isValid)
             return errorResult!;

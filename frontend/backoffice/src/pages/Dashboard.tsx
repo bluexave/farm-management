@@ -7,7 +7,7 @@ export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const username = localStorage.getItem('username') || 'User';
   const sessionId = localStorage.getItem('sessionId');
-  const expiresAt = localStorage.getItem('expiresAt');
+  const absoluteExpiresAt = localStorage.getItem('absoluteExpiresAt');
 
   useEffect(() => {
     if (!sessionId) {
@@ -38,9 +38,10 @@ export const Dashboard: React.FC = () => {
               <code className="info-value">{sessionId}</code>
             </div>
             <div className="info-item">
-              <label>Expires At:</label>
-              <span className="info-value">{formatDate(expiresAt)}</span>
+              <label>Maximum session expiry:</label>
+              <span className="info-value">{formatDate(absoluteExpiresAt)}</span>
             </div>
+            <p>Sessions also expire after five minutes without an authenticated request.</p>
           </div>
 
           <div className="info-card">

@@ -40,4 +40,14 @@ public sealed class SessionService(
         await unitOfWork.SaveChangesAsync(ct);
         return session;
     }
+
+    public async Task RevokeAsync(Guid sessionId, CancellationToken ct)
+    {
+        var session = await sessions.FindAsync(sessionId, ct);
+        if (session is null || session.RevokedAt is not null)
+            return;
+
+        session.RevokedAt = time.GetUtcNow();
+        await unitOfWork.SaveChangesAsync(ct);
+    }
 }

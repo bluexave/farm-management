@@ -72,18 +72,18 @@ code rather than assuming success.
 
 The Sylva.Api enrollment and device-test routes are available only in the Development
 environment. Known mock admin credentials are seeded in all environments.
-Anyone who can reach Sylva.Api may be able to take over test accounts; a tunnel
-URL is not access control. Use an appropriately restricted test environment,
-never real data, and stop the tunnel when testing ends.
+Anyone who can reach Sylva.Api may be able to take over test accounts.
+Restrict tailnet access to trusted test devices, never use real data, and stop
+Tailscale Serve when testing ends.
 
 ## Architecture
 
 ```text
-SylvaOps browser / SylvaLens -- HTTPS --> restricted tunnel
-                                                  |
-                                       Windows Service on private PC
-                                       Sylva.Api serves SylvaOps + API
-                                       (in-memory data)
+SylvaOps browser / SylvaLens -- Tailscale + HTTPS --> Tailscale Serve
+                                                          |
+                                              Windows Service on private PC
+                                              Sylva.Api serves SylvaOps + API
+                                              (in-memory data)
 
 Future, not implemented:
 SylvaLens -- signed submissions --> CloudAMQP queue
@@ -116,8 +116,9 @@ HTTP request to Sylva.Api.
 - The future **local database** should store identities, tasks, farm records and
   processed message IDs. It must be backed up and restores should be tested.
 
-When the PC, Windows Service or configured tunnel is offline, remote website
-access and enrollment are unavailable.
+When the PC, Windows Service or Tailscale Serve is offline, remote website
+access and enrollment are unavailable. Remote clients must also be connected
+to the tailnet and authorized by its access policy.
 The local Hello world screen remains available after enrollment. Offline task
 storage and message retry are future work.
 
@@ -132,7 +133,10 @@ storage and message retry are future work.
 ## Authentication and messaging
 
 - The PM account uses a separate login and authorization for management
-  operations.
+  operations. Authenticated requests extend the five-minute idle deadline,
+  up to a one-hour maximum session lifetime; an idle page does not keep a
+  session alive. Logout revokes the current session on the server. If logout
+  fails, retry while connected: clearing browser storage alone cannot revoke it.
 - Employee creation requires an email address; admin creation also requires a
   username and password. Labor creation and enrollment restart email a
   four-digit code valid for one week. An employee can be locked and
@@ -175,7 +179,7 @@ Never commit credentials, private keys, enrollment codes or farm data.
 | Sylva.Api | C# and ASP.NET Core REST API with a planned hosted background service |
 | Database | SQLite and Entity Framework Core on the private PC |
 | Cloud queue | CloudAMQP, with the RabbitMQ .NET client on the PC |
-| SylvaOps | React and TypeScript, served by Sylva.Api through an HTTPS tunnel |
+| SylvaOps | React and TypeScript, served by Sylva.Api through Tailscale Serve over HTTPS |
 | SylvaLens | React Native and TypeScript, Android Keystore and local SQLite |
 | Device enrollment | QR scanning and a one-time code over HTTPS |
 | Testing | xUnit for C#, focused frontend tests and Android device testing |
@@ -220,18 +224,13 @@ that it reached the inbox.
 
 The published Sylva.Api can run directly as a native Windows Service and serve
 the built SylvaOps website and `/api` from the same origin. The service starts at boot;
-NSSM and IIS are not required. A separate HTTPS tunnel process is needed for
-remote access. This is a **restricted test deployment, not production-ready**:
+NSSM and IIS are not required. Tailscale Serve provides HTTPS access within a
+private tailnet. This is a **restricted test deployment, not production-ready**:
 all environments seed known mock credentials and lose in-memory data on restart.
 Enrollment and test routes are available only in Development, which also
-disables static files by default. A tunnel alone does not provide access control.
-
-Restrict the public hostname to known testers at the edge, including the
-Android device's actual public IP, and verify the restriction from outside
-before exposing the demo. Browser-only Cloudflare Access authentication does
-not automatically authorize SylvaLens's direct enrollment API request;
-do not bypass access controls without another effective restriction. Use
-disposable data and stop the tunnel when the test ends.
+disables static files by default. Restrict tailnet policy to trusted test
+devices, including the Android phone; tailnet membership alone is not a
+substitute for application authorization. Use disposable data only.
 
 ### Build a release
 
@@ -290,17 +289,80 @@ fails. Recovery after an unexpected failure does not guarantee recovery from
 every clean application exit. The service account needs appropriate Event Log
 source permissions; an administrator may need to create the source.
 
-Verify `http://127.0.0.1:5266` locally, then configure a named Cloudflare Tunnel
-service and hostname to forward to that address. Configure and verify the
-access restriction before enabling internet access. Check the HTTPS website and
-POST login request, then test enrollment from the allowed Android device.
-Reboot the host and verify both services and the external URL recover. The
-computer and network must remain online. A Cloudflare account, suitable domain,
-and `cloudflared` service configuration are separate prerequisites.
+Verify `http://127.0.0.1:5266` locally, then follow the Tailscale setup below.
+The host and its network must remain online.
 
 To deploy an update, build another release, stop the service, update its binary
 path to the new release and start it again. Keep the prior release for rollback.
 Restarting resets all users, enrollment codes, sessions and device registrations.
+
+For an in-place update of `C:\Publish\SylvaOps\releases\demo-001` on the
+build/host machine, open PowerShell as Administrator and run from the repository
+root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Update-SylvaOpsDemo.ps1
+```
+
+The script requires the `SylvaOps` service to point to that release. It builds
+the backoffice, stops the service, saves a ZIP of the existing release in its
+parent `releases` folder, publishes the API in place, replaces the website and
+starts the service. Existing `appsettings*.json` files are preserved. Restrict
+access to the ZIP because it may contain secrets. If an update fails after the
+backup, inspect the service and restore the ZIP before restarting an incomplete
+release. Check build-time QR URL overrides as described above.
+
+### Tailscale tunnel setup
+
+Use [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve),
+not Funnel: Serve is accessible only to authorized tailnet devices; Funnel
+exposes a service to the public internet.
+
+1. Install and sign in to Tailscale on the Windows host, the browser device,
+   and the Android phone. Connect them to the same tailnet, or explicitly
+   share the host with the intended testers. The phone must remain connected
+   to Tailscale while enrolling. A scanned QR does not grant network access.
+2. In the Tailscale admin console enable MagicDNS and HTTPS certificates.
+   Serve may offer an interactive prompt for missing prerequisites. Certificate
+   Transparency logs publish the host and tailnet DNS names; avoid sensitive
+   names. See [Tailscale HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates).
+3. Configure and review tailnet grants or ACLs so only the intended browser
+   and Android test devices can reach the host on TCP port 443. Tailnet
+   defaults may permit broader access; inspect existing rules and shared-device
+   access rather than assuming membership is sufficiently restricted. Verify
+   that a non-authorized device cannot connect.
+4. On the host, with Sylva.Api listening on `127.0.0.1:5266`, use
+   Tailscale 1.52 or later. First run `tailscale serve status` and
+   `tailscale funnel status` and check for existing configuration on HTTPS
+   port 443. Do not overwrite another service; resolve any conflict before
+   continuing. Then run in PowerShell:
+
+   ```powershell
+   tailscale serve --bg --https=443 http://127.0.0.1:5266
+   tailscale serve status
+   ```
+
+   Complete any authorization prompts. The status shows the
+   `https://<device>.<tailnet>.ts.net` URL and the localhost proxy target.
+   Background Serve resumes after reboot while Tailscale is running. Keep the
+   API bound to loopback; local processes on the host can still reach it.
+5. From the authorized browser device, open the exact HTTPS URL from the
+   status output, check the website and sign in. With the phone connected to
+   Tailscale, create a worker, scan the enrollment QR and complete enrollment.
+   The QR and browser API must use this same HTTPS origin; remove conflicting
+   build-time URL overrides and rebuild if needed. Do not ignore certificate
+   errors. Reboot the host and verify the Windows Service, Tailscale, Serve
+   status, HTTPS login and Android connectivity recover.
+
+When testing ends, disable this Serve endpoint and confirm its status:
+
+```powershell
+tailscale serve --https=443 off
+tailscale serve status
+```
+
+Stopping Serve does not stop Sylva.Api; stop the Windows Service separately if
+it is no longer needed. Re-run the setup command to enable access again.
 
 ## Repository structure
 

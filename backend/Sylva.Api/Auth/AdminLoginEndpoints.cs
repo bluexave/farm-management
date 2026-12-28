@@ -1,4 +1,5 @@
 using Sylva.Business.Auth;
+using Sylva.Business.Sessions;
 
 namespace Sylva.Api.Auth;
 
@@ -8,6 +9,9 @@ public static class AdminLoginEndpoints
     {
         app.MapPost("/api/auth/admin/login", LoginAsync)
             .WithName("AdminLogin");
+        app.MapPost("/api/auth/admin/logout", LogoutAsync)
+            .WithName("AdminLogout")
+            .WithSummary("Revoke the current session");
         return app;
     }
 
@@ -31,5 +35,18 @@ public static class AdminLoginEndpoints
         }
 
         return TypedResults.Ok(new AdminLoginResponse(session.Id, session.ExpiresAt, session.AbsoluteExpiresAt));
+    }
+
+    private static async Task<IResult> LogoutAsync(
+        HttpRequest request,
+        SessionService sessions,
+        CancellationToken ct)
+    {
+        if (!request.Headers.TryGetValue("X-Session-Id", out var value) ||
+            !Guid.TryParse(value.ToString(), out var sessionId) || sessionId == Guid.Empty)
+            return TypedResults.Unauthorized();
+
+        await sessions.RevokeAsync(sessionId, ct);
+        return TypedResults.NoContent();
     }
 }

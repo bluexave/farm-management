@@ -47,6 +47,12 @@ class AuthApi {
       throw err;
     }
   }
+
+  async logout(sessionId: string): Promise<void> {
+    await this.client.post('/auth/admin/logout', null, {
+      headers: { 'X-Session-Id': sessionId },
+    });
+  }
 }
 
 export const authApi = new AuthApi();

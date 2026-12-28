@@ -1,5 +1,6 @@
 using Sylva.Business.Auth;
 using Sylva.Business.Enrollment;
+using Sylva.Business.Sessions;
 using Sylva.Data.Repositories;
 
 namespace Sylva.Api.Auth;
@@ -42,16 +43,17 @@ public static class WorkerEnrollmentEndpoints
     }
 
     private static async Task<IResult> ListBlocked(HttpRequest request, ISessionRepository sessions,
-        IEmployeeRepository employees, WorkerEnrollmentService service)
+        IEmployeeRepository employees, SessionService sessionService, WorkerEnrollmentService service, CancellationToken ct)
     {
-        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees);
+        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         return valid ? TypedResults.Ok(service.ListBlocked()) : error!;
     }
 
     private static async Task<IResult> Unblock(string fingerprint, HttpRequest request,
-        ISessionRepository sessions, IEmployeeRepository employees, WorkerEnrollmentService service)
+        ISessionRepository sessions, IEmployeeRepository employees, SessionService sessionService,
+        WorkerEnrollmentService service, CancellationToken ct)
     {
-        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees);
+        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
         if (!valid)
             return error!;
         return service.Unblock(fingerprint) ? TypedResults.NoContent() : TypedResults.NotFound();

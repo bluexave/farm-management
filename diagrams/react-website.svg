@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="810" viewBox="0 0 1400 810" role="img" aria-labelledby="title description">
   <title id="title">Component 3: SylvaOps backoffice</title>
-  <desc id="description">SylvaOps and Sylva.Api can be served by one ASP.NET Core Windows Service through a restricted HTTPS tunnel.</desc>
+  <desc id="description">Authorized tailnet devices access SylvaOps and Sylva.Api through Tailscale Serve and one ASP.NET Core Windows Service.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/></marker>
     <style>
@@ -36,8 +36,8 @@
   <text x="385" y="450" class="text">Admin matches fingerprint</text>
   <text x="385" y="476" class="text">and clears the device block.</text>
   <rect x="785" y="205" width="235" height="130" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
-  <text x="805" y="250" class="heading">HTTPS tunnel</text>
-  <text x="805" y="282" class="small">Cloudflare Tunnel or ngrok</text>
+  <text x="805" y="250" class="heading">Tailscale Serve</text>
+  <text x="805" y="282" class="small">Tailnet-only HTTPS</text>
   <rect x="1090" y="195" width="265" height="150" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
   <text x="1110" y="235" class="heading">Sylva.Api service</text>
   <text x="1110" y="270" class="text">SylvaOps + API</text>
@@ -47,5 +47,5 @@
   <rect x="45" y="660" width="1310" height="100" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
   <text x="70" y="695" class="label">Request types</text>
   <text x="70" y="726" class="text">Employee management and enrollment use Sylva.Api. Readings, tasks and the queue remain future work.</text>
-  <text x="70" y="749" class="small">The PC, Windows Service and configured tunnel must be online for remote access.</text>
+  <text x="70" y="749" class="small">The PC, Windows Service and Tailscale Serve must be online for authorized tailnet access.</text>
 </svg>

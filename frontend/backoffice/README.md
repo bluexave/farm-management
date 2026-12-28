@@ -19,7 +19,7 @@ is `http://localhost:5266/api` and the QR requires an explicit HTTPS origin.
 Create React App embeds these settings at build time; rebuild after changes.
 Do not put secrets in these settings.
 
-Serve the SylvaOps build and Sylva.Api under a trusted HTTPS tunnel origin, or configure the
+Serve the SylvaOps build and Sylva.Api under a trusted Tailscale Serve HTTPS origin, or configure the
 API origin and CORS explicitly. Worker enrollment routes are Development-only.
 The Development API uses in-memory data and known mock credentials, so expose
 it only in a restricted test environment with disposable data. Share the trusted
@@ -38,16 +38,19 @@ Pop-Location
 New-Item -ItemType Directory -Force backend\Sylva.Api\wwwroot | Out-Null
 Copy-Item -Recurse -Force frontend\backoffice\build\* backend\Sylva.Api\wwwroot
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ASPNETCORE_URLS = 'http://localhost:5266'
+$env:ASPNETCORE_URLS = 'http://127.0.0.1:5266'
 $env:Spa__ServeStaticFiles = 'true'
 dotnet run --project backend\Sylva.Api --no-launch-profile
 ```
 
-In another terminal, route the trusted ngrok HTTPS URL to
-`http://localhost:5266`. Ensure no local `REACT_APP_API_BASE_URL` overrides the
-same-origin setting. Configure SMTP before creating a worker, and stop the
-tunnel and API after the test. Static files are a build output and must be
-copied again after each SylvaOps rebuild.
+In another terminal, configure Tailscale Serve to proxy to
+`http://127.0.0.1:5266` using the [Tailscale tunnel setup](../../README.md#tailscale-tunnel-setup).
+The browser and Android phone must be connected and authorized on the tailnet.
+Open the HTTPS URL shown by Serve, and ensure no local
+`REACT_APP_API_BASE_URL` or `REACT_APP_PUBLIC_API_BASE_URL` overrides the
+same-origin settings. Configure SMTP before creating a worker, and stop Serve
+and the API after the test. Static files are a build output and must be copied
+again after each SylvaOps rebuild.
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
