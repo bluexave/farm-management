@@ -3,11 +3,70 @@ $ErrorActionPreference = 'Stop'
 $release = 'C:\Publish\SylvaOps\releases\demo-001'
 $webRoot = 'C:\Publish\SylvaOps\releases\demo-001\wwwroot'
 $serviceName = 'SylvaOps'
-$project = Join-Path $PSScriptRoot 'backend\Sylva.Api\Sylva.Api.csproj'
-$backoffice = Join-Path $PSScriptRoot 'frontend\backoffice'
+$repositoryRoot = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($repositoryRoot)) {
+    $repositoryRoot = (Get-Location).Path
+}
+$project = Join-Path $repositoryRoot 'backend\Sylva.Api\Sylva.Api.csproj'
+$backoffice = Join-Path $repositoryRoot 'frontend\backoffice'
+$settingsPath = Join-Path $release 'appsettings.json'
 $backup = Join-Path (Split-Path -Parent $release) ("demo-001-backup-{0}-{1}.zip" -f (Get-Date -Format 'yyyyMMdd-HHmmss'), ([guid]::NewGuid().ToString('N')))
 $backupComplete = $false
 $serviceStopped = $false
+
+function Get-SmtpCredentials {
+    param([string]$ProjectPath)
+
+    [xml]$projectXml = Get-Content -LiteralPath $ProjectPath -Raw
+    $secretsId = [string]$projectXml.Project.PropertyGroup.UserSecretsId
+    if ([string]::IsNullOrWhiteSpace($secretsId) -or [string]::IsNullOrWhiteSpace($env:APPDATA)) {
+        throw 'The project user-secrets ID or the current user profile is unavailable.'
+    }
+
+    $secretsPath = Join-Path $env:APPDATA "Microsoft\UserSecrets\$secretsId\secrets.json"
+    if (-not (Test-Path -LiteralPath $secretsPath -PathType Leaf)) {
+        throw "User secrets not found for the current account: $secretsPath"
+    }
+    $secrets = Get-Content -LiteralPath $secretsPath -Raw | ConvertFrom-Json
+    $username = $secrets.'Smtp:Username'
+    $password = $secrets.'Smtp:Password'
+    if ($null -ne $secrets.Smtp) {
+        if ($null -eq $username) { $username = $secrets.Smtp.Username }
+        if ($null -eq $password) { $password = $secrets.Smtp.Password }
+    }
+    if ([string]::IsNullOrWhiteSpace($username) -or [string]::IsNullOrWhiteSpace($password)) {
+        throw 'The current account must have nonempty Smtp:Username and Smtp:Password user secrets.'
+    }
+    return @{ Username = $username; Password = $password }
+}
+
+function Set-DeployedSmtpCredentials {
+    param([string]$Path, [hashtable]$Credentials, [Security.Principal.SecurityIdentifier]$ServiceSid)
+
+    $settings = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    if ($null -eq $settings.Smtp) {
+        $settings | Add-Member -MemberType NoteProperty -Name Smtp -Value ([pscustomobject]@{})
+    }
+    $settings.Smtp | Add-Member -MemberType NoteProperty -Name Username -Value $Credentials.Username -Force
+    $settings.Smtp | Add-Member -MemberType NoteProperty -Name Password -Value $Credentials.Password -Force
+
+    $acl = Get-Acl -LiteralPath $Path
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($rule in @($acl.Access)) {
+        [void]$acl.RemoveAccessRuleSpecific($rule)
+    }
+    $systemSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
+    $adminsSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
+    foreach ($sid in @($systemSid, $adminsSid)) {
+        $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, 'FullControl', 'Allow')
+        $acl.AddAccessRule($rule)
+    }
+    $serviceRule = [Security.AccessControl.FileSystemAccessRule]::new($ServiceSid, 'Read', 'Allow')
+    $acl.AddAccessRule($serviceRule)
+    Set-Acl -LiteralPath $Path -AclObject $acl
+    $json = $settings | ConvertTo-Json -Depth 100
+    [IO.File]::WriteAllText($Path, $json, [Text.UTF8Encoding]::new($false))
+}
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -19,7 +78,7 @@ if (-not (Test-Path -LiteralPath $release -PathType Container)) {
     throw "Release folder not found: $release"
 }
 if (-not (Test-Path -LiteralPath $project -PathType Leaf)) {
-    throw "API project not found: $project"
+    throw "API project not found: $project. Run the script file or change to the repository root before running its contents."
 }
 Get-Command npm.cmd, dotnet -ErrorAction Stop | Out-Null
 $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'"
@@ -30,6 +89,20 @@ $executable = Join-Path $release 'Sylva.Api.exe'
 $servicePathPattern = '^\s*"?{0}"?(?:\s|$)' -f [regex]::Escape($executable)
 if ($service.PathName -notmatch $servicePathPattern) {
     throw "Service $serviceName does not run $executable. No changes were made."
+}
+if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) {
+    throw "Deployed settings file not found: $settingsPath"
+}
+$credentials = Get-SmtpCredentials -ProjectPath $project
+$serviceAccount = $service.StartName
+if ($serviceAccount -eq 'LocalSystem') {
+    $serviceSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
+}
+else {
+    if ($serviceAccount.StartsWith('.\')) {
+        $serviceAccount = "$env:COMPUTERNAME\$($serviceAccount.Substring(2))"
+    }
+    $serviceSid = ([Security.Principal.NTAccount]::new($serviceAccount)).Translate([Security.Principal.SecurityIdentifier])
 }
 
 Write-Host 'Building the backoffice...'
@@ -75,6 +148,9 @@ try {
     finally {
         $archive.Dispose()
     }
+
+    Write-Host 'Provisioning SMTP credentials in the deployed settings...'
+    Set-DeployedSmtpCredentials -Path $settingsPath -Credentials $credentials -ServiceSid $serviceSid
 
     Write-Host 'Updating the backoffice...'
     if (Test-Path -LiteralPath $webRoot) {

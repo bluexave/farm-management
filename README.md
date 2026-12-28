@@ -304,13 +304,22 @@ root:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Update-SylvaOpsDemo.ps1
 ```
 
+If running the script contents interactively instead, first change to the
+repository root so its project paths can be resolved.
+
 The script requires the `SylvaOps` service to point to that release. It builds
 the backoffice, stops the service, saves a ZIP of the existing release in its
 parent `releases` folder, publishes the API in place, replaces the website and
-starts the service. Existing `appsettings*.json` files are preserved. Restrict
-access to the ZIP because it may contain secrets. If an update fails after the
-backup, inspect the service and restore the ZIP before restarting an incomplete
-release. Check build-time QR URL overrides as described above.
+starts the service. It reads the SMTP credentials from the user secrets of the
+account running the script and writes them as plaintext into the deployed
+`appsettings.json` outside the repository. The settings file is restricted to
+the service account, administrators and SYSTEM. Other existing
+`appsettings*.json` settings are preserved; environment variables and
+environment-specific settings can override the credentials. Restrict access to
+the `releases` folder and its ZIP backups because they may contain secrets. If
+an update fails after the backup, inspect the service and restore the ZIP before
+restarting an incomplete release. Check build-time QR URL overrides as described
+above.
 
 ### Tailscale tunnel setup
 
