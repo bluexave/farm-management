@@ -88,7 +88,9 @@ On Windows, if native compilation fails because paths are too long, set
 
 ## Verification
 
-Run `npm test -- --runInBand` and `npx tsc --noEmit`. For the real Android
+Run `npm test -- --runInBand`, `npm run lint` and `npx tsc --noEmit`. `tsc` is
+TypeScript 7, while the `typescript` package is aliased to the 6.x API because
+ESLint's TypeScript tooling does not support 7 yet. For the real Android
 Keystore integration test, start Sylva.Api in Development over trusted HTTPS, create a
 fresh labor employee, and use its code once. With an emulator/device connected,
 run from the `android` directory:
