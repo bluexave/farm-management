@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dashboard } from '../../pages/Dashboard';
@@ -6,9 +7,9 @@ import { EmployeeManagement } from '../../features/employees/EmployeeManagement'
 import { employeeApi } from '../../services/employee';
 import { authApi } from '../../services/api';
 
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
-jest.mock('../../features/employees/components/BlockedDevices', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
+vi.mock('../../features/employees/components/BlockedDevices', () => ({
   BlockedDevices: () => null,
 }));
 

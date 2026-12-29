@@ -1,9 +1,9 @@
 export const API_BASE_URL =
-  process.env.REACT_APP_API_BASE_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
   (window.location.protocol === 'https:' ? `${window.location.origin}/api` : 'http://localhost:5266/api');
 
 export function publicApiAddress(): string | null {
-  const configured = process.env.REACT_APP_PUBLIC_API_BASE_URL ||
+  const configured = import.meta.env.VITE_PUBLIC_API_BASE_URL ||
     (window.location.protocol === 'https:' ? window.location.origin : '');
   try {
     const url = new URL(configured);

@@ -1,10 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import { employeeApi } from '../../../services/employee';
 import { Employee } from '../../../types/employee';
 import { useEmployees } from './useEmployees';
 
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
 
 const employee: Employee = {
   id: 1, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Ready',
@@ -45,8 +46,8 @@ test('replaces success timers and clears them on dismissal and unmount', async (
   const { result, unmount } = renderHook(() => useEmployees());
   await waitFor(() => expect(result.current.loading).toBe(false));
   jest.useFakeTimers();
-  const schedule = jest.spyOn(global, 'setTimeout');
-  const cancel = jest.spyOn(global, 'clearTimeout');
+  const schedule = jest.spyOn(globalThis, 'setTimeout');
+  const cancel = jest.spyOn(globalThis, 'clearTimeout');
   await act(async () => { await result.current.editEmployee(1, { name: 'First' }); });
   act(() => { jest.advanceTimersByTime(2000); });
   await act(async () => { await result.current.updateEmployeeAction(employee, { status: 'Locked' }); });
@@ -56,11 +57,11 @@ test('replaces success timers and clears them on dismissal and unmount', async (
   act(() => { jest.advanceTimersByTime(2000); });
   expect(result.current.success).toBeNull();
   await act(async () => { await result.current.editEmployee(1, { name: 'Again' }); });
-  const dismissedTimer = schedule.mock.results[schedule.mock.calls.map(call => call[1]).lastIndexOf(3000)].value;
+  const dismissedTimer = schedule.mock.results[schedule.mock.calls.map((call: unknown[]) => call[1]).lastIndexOf(3000)].value;
   act(() => { result.current.dismissSuccess(); });
   expect(cancel).toHaveBeenCalledWith(dismissedTimer);
   await act(async () => { await result.current.editEmployee(1, { name: 'Last' }); });
-  const unmountedTimer = schedule.mock.results[schedule.mock.calls.map(call => call[1]).lastIndexOf(3000)].value;
+  const unmountedTimer = schedule.mock.results[schedule.mock.calls.map((call: unknown[]) => call[1]).lastIndexOf(3000)].value;
   unmount();
   expect(cancel).toHaveBeenCalledWith(unmountedTimer);
 });
@@ -71,10 +72,10 @@ test('does not schedule a success timer when a mutation completes after unmount'
   const { result, unmount } = renderHook(() => useEmployees());
   await waitFor(() => expect(result.current.loading).toBe(false));
   jest.useFakeTimers();
-  const schedule = jest.spyOn(global, 'setTimeout');
+  const schedule = jest.spyOn(globalThis, 'setTimeout');
   let pending: Promise<boolean>;
   act(() => { pending = result.current.editEmployee(1, { name: 'Updated' }); });
   unmount();
   await act(async () => { resolveUpdate(employee); await pending; });
-  expect(schedule.mock.calls.filter(call => call[1] === 3000)).toHaveLength(0);
+  expect(schedule.mock.calls.filter((call: unknown[]) => call[1] === 3000)).toHaveLength(0);
 });

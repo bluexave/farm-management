@@ -1,13 +1,14 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EmployeeManagement } from './EmployeeManagement';
 import { employeeApi } from '../../services/employee';
 import { Employee } from '../../types/employee';
 
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
-jest.mock('./components/BlockedDevices', () => ({ BlockedDevices: () => null }));
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
+vi.mock('./components/BlockedDevices', () => ({ BlockedDevices: () => null }));
 
 const worker: Employee = {
   id: 8, name: 'Worker', email: 'worker@farm.test', role: 'Labor', status: 'Locked',
