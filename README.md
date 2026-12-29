@@ -53,9 +53,14 @@ The admin creates a labor employee and emails a four-digit enrollment code.
 On the public SylvaOps login screen the worker selects **Enroll a labor
 device** and scans the QR code on another screen with SylvaLens. After
 confirming the trusted HTTPS address, the worker enters the code in the app.
-Sylva.Api registers the phone's public key and SylvaLens displays **Hello world**.
+Sylva.Api registers the phone's public key and SylvaLens opens the **GPS space
+map**.
 Later launches check the locally stored device key and do not contact Sylva.Api.
 This is not a fresh server login and cannot detect a revoked key or locked user.
+
+Sprint 2 tests whether phone GPS can produce usable points, distances and
+bearings. Maps stay in the phone's memory and are not sent anywhere. See the
+[SylvaLens guide](frontend/android/README.md#gps-space-map).
 
 After five incorrect codes, the public key is blocked. The phone displays its
 fingerprint; an admin can match and unblock it in Employee Management. This is
@@ -64,7 +69,7 @@ there is no shared rate limit. Four-digit codes are guessable. **Use only
 disposable test data; this is not secure for production or real workers.**
 
 All data and enrollment blocks are in memory. A backend restart erases users,
-enrollment codes and registered keys; the app may still show Hello world
+enrollment codes and registered keys; the app may still open the space map
 locally, but the backend no longer knows the key. Restart enrollment after
 recreating the worker before relying on future server interactions. If an
 enrollment response is lost, ask an admin to restart enrollment and issue a new
@@ -119,7 +124,7 @@ HTTP request to Sylva.Api.
 When the PC, Windows Service or Tailscale Serve is offline, remote website
 access and enrollment are unavailable. Remote clients must also be connected
 to the tailnet and authorized by its access policy.
-The local Hello world screen remains available after enrollment. Offline task
+The local space map remains available after enrollment. Offline task
 storage and message retry are future work.
 
 ### Component diagrams
@@ -152,7 +157,7 @@ storage and message retry are future work.
   possession over HTTPS. The backend returns a device key ID. The private key
   stays on the phone; no broker credentials are issued in this sprint.
 - The backend can revoke the registered key during enrollment restart. Local
-  Hello world access does not check revocation.
+  space map access does not check revocation.
 - Future broker credentials authenticate connections to CloudAMQP; they are separate
   from the worker's message signature. The initial pilot accepts shared broker
   access, including the risk that a phone with those credentials may be able

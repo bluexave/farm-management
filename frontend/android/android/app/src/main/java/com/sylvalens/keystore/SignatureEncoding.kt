@@ -1,4 +1,4 @@
-package com.sylvalens
+package com.sylvalens.keystore
 
 object SignatureEncoding {
   fun derToP1363(der: ByteArray): ByteArray {

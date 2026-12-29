@@ -1,9 +1,41 @@
 # SylvaLens Android app (development only)
 
-SylvaLens performs one-time HTTPS enrollment with Sylva.Api and displays Hello
-world. Later launches only check the local Android Keystore key and enrollment
-marker. They do not authenticate with the server, check revocation, or connect
-to a queue. Queue messages and durable retries are future work.
+SylvaLens performs one-time HTTPS enrollment with Sylva.Api and then shows the
+GPS space map (Sprint 2, for testing GPS precision). Later launches only check
+the local Android Keystore key and enrollment marker. They do not authenticate
+with the server, check revocation, or connect to a queue. Queue messages and
+durable retries are future work.
+
+## GPS space map
+
+- **Add point** waits for a fix of 10 m accuracy or better, then collects
+  readings for 15 seconds. Stand still and keep the app in front.
+- Outliers are dropped and the rest averaged. Fewer than 10 good readings or a
+  confidence below 70 asks you to measure again. After two retakes a
+  low-confidence reading can be kept.
+- Lines join points in capture order and show distance and bearing from true
+  north. The map recentres and rescales itself, north up, with a scale bar.
+  Shaded circles show the reported accuracy.
+- Tap a point to edit its name and description and see its coordinates.
+- A new reading near an earlier point offers **Close shape**, which spreads the
+  gap across the loop in proportion to time. **Undo close** restores the
+  measured positions.
+- **Save** keeps maps in memory only. They are lost when the app process ends.
+  Nothing is sent to the server.
+
+Confidence measures how well the readings agree, not how close they are to the
+true position. Phone GPS can be off by several metres, so check results against
+a tape measure. Thresholds are in `src/location/captureConfig.ts`.
+
+## Code layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/enrollment` | QR scan, enrollment request and screen |
+| `src/location` | GPS capture, filtering and confidence |
+| `src/spaceMap` | Map geometry, snapping, RAM store and screen |
+| `src/shared` | Projection, distance and bearing |
+| `android/app/src/main/java/com/sylvalens/{camera,keystore,location}` | Native modules by phone feature |
 
 ## Prerequisites and build
 
@@ -76,6 +108,6 @@ For an isolated local TLS fixture, the test also accepts a base64-encoded
 `testCertificate` instrumentation argument as its sole trust anchor; this
 does not change the app's TLS trust. The optional `leaveAppEnrolled=true` test
 argument uses the app's real key and enrollment state instead of temporary
-state so the Hello world screen can be checked after replacing the debug app
+state so the space map screen can be checked after replacing the debug app
 with the release APK. It is allowed only on an emulator without existing app
 enrollment; use a disposable emulator.

@@ -3,6 +3,7 @@ package com.sylvalens
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sylvalens.keystore.WorkerDeviceModule
 import com.facebook.react.bridge.Callback
 import com.facebook.react.bridge.BridgeReactContext
 import com.facebook.react.bridge.Promise
