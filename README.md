@@ -81,7 +81,7 @@ Anyone who can reach Sylva.Api may be able to take over test accounts.
 Restrict tailnet access to trusted test devices, never use real data, and stop
 Tailscale Serve when testing ends.
 
-## Sprint 3: planned API architecture work
+## Sprint 3: planned API and business architecture work
 
 This work is planned for a future sprint; the current API behavior has not
 changed.
@@ -103,6 +103,26 @@ changed.
 - Preserve or explicitly revise session idle refresh, absolute expiry and
   idempotent logout behavior, including the treatment of denied requests.
   Update API integration tests and clients for any deliberate contract changes.
+
+### Business-layer organization
+
+- Organize enrollment code by feature and responsibility. Move the public
+  `BrokerSettings`, `EnrollmentCodeHasher`, `IssuedEnrollmentCode`, and
+  `EnrollmentResult` types into discoverable, appropriately named files.
+  Keep related types together where that improves clarity; file length alone
+  is not a reason to split a type.
+- Separate enrollment code issuance and preparation, redemption, and device
+  key revocation into focused responsibilities. Review worker enrollment and
+  blocked-device management as related but distinct workflows before deciding
+  where their boundaries belong. Avoid adding interfaces or layers without a
+  concrete need.
+- Preserve existing enrollment and employee registration/reset behavior,
+  configuration binding, dependency-injection lifetimes, and public API
+  contracts. In particular, keep the same hasher instance shared by code
+  issuance and redemption. Update call sites and run existing enrollment and
+  employee integration tests; add focused tests for any uncovered behavior.
+- Splitting `EmployeeManagementService` is outside this work's scope; only
+  update its enrollment dependencies as needed.
 
 ## Architecture
 
