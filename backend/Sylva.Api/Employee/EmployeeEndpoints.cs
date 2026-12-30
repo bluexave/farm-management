@@ -1,7 +1,5 @@
 using Sylva.Business.Employee;
-using Sylva.Data.Repositories;
-using Sylva.Api.Auth;
-using Sylva.Business.Sessions;
+using System.Security.Claims;
 
 namespace Sylva.Api.Employee;
 
@@ -10,16 +8,20 @@ public static class EmployeeEndpoints
     public static IEndpointRouteBuilder MapEmployeeEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/employees", CreateAsync)
-            .WithName("CreateEmployee");
+            .WithName("CreateEmployee")
+            .RequireAuthorization("Admin");
 
         app.MapGet("/api/employees", ListAsync)
-            .WithName("ListEmployees");
+            .WithName("ListEmployees")
+            .RequireAuthorization("Admin");
 
         app.MapGet("/api/employees/{id}", GetAsync)
-            .WithName("GetEmployee");
+            .WithName("GetEmployee")
+            .RequireAuthorization("Admin");
 
         app.MapPut("/api/employees/{id}", UpdateAsync)
-            .WithName("UpdateEmployee");
+            .WithName("UpdateEmployee")
+            .RequireAuthorization("Admin");
 
         return app;
     }
@@ -27,22 +29,14 @@ public static class EmployeeEndpoints
     private static async Task<IResult> CreateAsync(
         CreateEmployeeRequest request,
         HttpRequest httpRequest,
-        ISessionRepository sessions,
-        IEmployeeRepository employees,
-        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
-        // Validate admin session
-        var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        
-        if (!isValid)
-            return errorResult!;
+        var adminEmployeeId = GetAdminEmployeeId(httpRequest.HttpContext.User);
 
         try
         {
-            var result = await service.CreateAsync(request, adminEmployeeId!.Value, ct);
+            var result = await service.CreateAsync(request, adminEmployeeId, ct);
             var employee = result.Employee;
             var response = new EmployeeResponse(
                 employee.Id,
@@ -65,28 +59,20 @@ public static class EmployeeEndpoints
         }
         catch (UnauthorizedAccessException)
         {
-            return TypedResults.Unauthorized();
+            return TypedResults.Forbid();
         }
     }
 
     private static async Task<IResult> ListAsync(
         HttpRequest httpRequest,
-        ISessionRepository sessions,
-        IEmployeeRepository employees,
-        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
-        // Validate admin session
-        var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        
-        if (!isValid)
-            return errorResult!;
+        var adminEmployeeId = GetAdminEmployeeId(httpRequest.HttpContext.User);
 
         try
         {
-            var employeesList = await service.ListAsync(adminEmployeeId!.Value, ct);
+            var employeesList = await service.ListAsync(adminEmployeeId, ct);
             var responses = employeesList.Select(e => new EmployeeResponse(
                 e.Id,
                 e.Name,
@@ -99,29 +85,21 @@ public static class EmployeeEndpoints
         }
         catch (UnauthorizedAccessException)
         {
-            return TypedResults.Unauthorized();
+            return TypedResults.Forbid();
         }
     }
 
     private static async Task<IResult> GetAsync(
         int id,
         HttpRequest httpRequest,
-        ISessionRepository sessions,
-        IEmployeeRepository employees,
-        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
-        // Validate admin session
-        var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        
-        if (!isValid)
-            return errorResult!;
+        var adminEmployeeId = GetAdminEmployeeId(httpRequest.HttpContext.User);
 
         try
         {
-            var employee = await service.GetAsync(id, adminEmployeeId!.Value, ct);
+            var employee = await service.GetAsync(id, adminEmployeeId, ct);
             if (employee is null)
                 return TypedResults.NotFound();
 
@@ -137,7 +115,7 @@ public static class EmployeeEndpoints
         }
         catch (UnauthorizedAccessException)
         {
-            return TypedResults.Unauthorized();
+            return TypedResults.Forbid();
         }
     }
 
@@ -145,22 +123,14 @@ public static class EmployeeEndpoints
         int id,
         UpdateEmployeeRequest request,
         HttpRequest httpRequest,
-        ISessionRepository sessions,
-        IEmployeeRepository employees,
-        SessionService sessionService,
         EmployeeManagementService service,
         CancellationToken ct)
     {
-        // Validate admin session
-        var (isValid, adminEmployeeId, errorResult) = 
-            await httpRequest.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        
-        if (!isValid)
-            return errorResult!;
+        var adminEmployeeId = GetAdminEmployeeId(httpRequest.HttpContext.User);
 
         try
         {
-            var result = await service.UpdateAsync(id, request, adminEmployeeId!.Value, ct);
+            var result = await service.UpdateAsync(id, request, adminEmployeeId, ct);
             if (result is null)
                 return TypedResults.NotFound();
 
@@ -186,7 +156,13 @@ public static class EmployeeEndpoints
         }
         catch (UnauthorizedAccessException)
         {
-            return TypedResults.Unauthorized();
+            return TypedResults.Forbid();
         }
+    }
+
+    private static int GetAdminEmployeeId(ClaimsPrincipal user)
+    {
+        var value = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(value, out var employeeId) ? employeeId : throw new UnauthorizedAccessException();
     }
 }

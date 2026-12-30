@@ -1,6 +1,5 @@
 using Sylva.Business.Auth;
 using Sylva.Business.Enrollment;
-using Sylva.Business.Sessions;
 using Sylva.Data.Repositories;
 
 namespace Sylva.Api.Auth;
@@ -14,18 +13,23 @@ public static class WorkerEnrollmentEndpoints
 
         app.MapPost("/api/auth/worker/enroll", Enroll)
             .WithName("EnrollWorkerDevice")
-            .WithSummary("Enroll a worker device using an emailed code");
+            .WithSummary("Enroll a worker device using an emailed code")
+            .AllowAnonymous();
         app.MapGet("/api/auth/worker/blocked", ListBlocked)
             .WithName("ListBlockedWorkerDevices")
-            .WithSummary("List blocked device fingerprints for an administrator");
+            .WithSummary("List blocked device fingerprints for an administrator")
+            .RequireAuthorization("Admin");
         app.MapDelete("/api/auth/worker/blocked/{fingerprint}", Unblock)
             .WithName("UnblockWorkerDevice")
-            .WithSummary("Unblock a device fingerprint");
+            .WithSummary("Unblock a device fingerprint")
+            .RequireAuthorization("Admin");
 
         app.MapPost("/api/auth/worker/test/challenge", IssueChallenge)
-            .WithName("TestWorkerChallenge");
+            .WithName("TestWorkerChallenge")
+            .AllowAnonymous();
         app.MapPost("/api/auth/worker/test/verify", VerifyChallenge)
-            .WithName("TestWorkerSignature");
+            .WithName("TestWorkerSignature")
+            .AllowAnonymous();
     }
 
     private static IResult Enroll(WorkerEnrollmentRequest request, WorkerEnrollmentService service, HttpContext context)
@@ -42,20 +46,13 @@ public static class WorkerEnrollmentEndpoints
         };
     }
 
-    private static async Task<IResult> ListBlocked(HttpRequest request, ISessionRepository sessions,
-        IEmployeeRepository employees, SessionService sessionService, WorkerEnrollmentService service, CancellationToken ct)
+    private static IResult ListBlocked(WorkerEnrollmentService service)
     {
-        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        return valid ? TypedResults.Ok(service.ListBlocked()) : error!;
+        return TypedResults.Ok(service.ListBlocked());
     }
 
-    private static async Task<IResult> Unblock(string fingerprint, HttpRequest request,
-        ISessionRepository sessions, IEmployeeRepository employees, SessionService sessionService,
-        WorkerEnrollmentService service, CancellationToken ct)
+    private static IResult Unblock(string fingerprint, WorkerEnrollmentService service)
     {
-        var (valid, _, error) = await request.ValidateAdminSessionAsync(sessions, employees, sessionService, ct);
-        if (!valid)
-            return error!;
         return service.Unblock(fingerprint) ? TypedResults.NoContent() : TypedResults.NotFound();
     }
 

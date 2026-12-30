@@ -6,6 +6,7 @@ using Sylva.Data.InMemory;
 using Sylva.Data.Models;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddWindowsService();
@@ -15,6 +16,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleType>());
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<EmployeeStatus>());
+});
+builder.Services
+    .AddAuthentication(SessionAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+        SessionAuthenticationHandler.SchemeName,
+        _ => { });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Admin", policy =>
+    {
+        policy.AddAuthenticationSchemes(SessionAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole(RoleType.Admin.ToString());
+    });
 });
 
 var data = builder.Configuration.GetSection(DataSettings.SectionName).Get<DataSettings>() ?? new DataSettings();
@@ -57,6 +72,9 @@ if (cors.Enabled)
     app.UseCors(HostingSettingsRegistration.CorsPolicyName);
 if (spa.ServeStaticFiles)
     app.UseStaticFiles();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapAdminLogin();
 app.MapEmployeeEndpoints();

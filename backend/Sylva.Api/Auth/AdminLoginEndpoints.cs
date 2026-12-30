@@ -8,10 +8,12 @@ public static class AdminLoginEndpoints
     public static IEndpointRouteBuilder MapAdminLogin(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/auth/admin/login", LoginAsync)
-            .WithName("AdminLogin");
+            .WithName("AdminLogin")
+            .AllowAnonymous();
         app.MapPost("/api/auth/admin/logout", LogoutAsync)
             .WithName("AdminLogout")
-            .WithSummary("Revoke the current session");
+            .WithSummary("Revoke the current session")
+            .AllowAnonymous();
         return app;
     }
 

@@ -81,10 +81,9 @@ Anyone who can reach Sylva.Api may be able to take over test accounts.
 Restrict tailnet access to trusted test devices, never use real data, and stop
 Tailscale Serve when testing ends.
 
-## Sprint 3: planned API and business architecture work
+## Sprint 3: API and business architecture
 
-This work is planned for a future sprint; the current API behavior has not
-changed.
+The Sprint 3 refactor is implemented.
 
 - Integrate the existing server-side sessions with ASP.NET Core authentication
   and authorization. Authenticate the session once, establish the caller's

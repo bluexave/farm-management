@@ -115,7 +115,7 @@ public sealed class AdminSessionEndpointTests
 
         clock.Advance(TimeSpan.FromMinutes(4));
         using var response = await SendAsync(client, HttpMethod.Get, "/api/employees", session.Id.ToString());
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(deadline, session.ExpiresAt);
     }
 
