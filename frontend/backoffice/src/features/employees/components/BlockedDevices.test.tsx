@@ -1,8 +1,9 @@
 import React from 'react';
 import { vi } from 'vitest';
 import axios from 'axios';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BlockedDevices } from './BlockedDevices';
+import { saveSession } from '../../../services/session';
 
 test('admin can unblock the fingerprint shown on the phone', async () => {
   localStorage.setItem('sessionId', 'test-session');
@@ -18,5 +19,25 @@ test('admin can unblock the fingerprint shown on the phone', async () => {
   expect(await screen.findByText('No blocked devices.')).toBeInTheDocument();
   list.mockRestore();
   unblock.mockRestore();
+  localStorage.clear();
+});
+
+test('reloads blocked devices when the session changes', async () => {
+  localStorage.setItem('sessionId', 'first');
+  const list = jest.spyOn(axios, 'get')
+    .mockResolvedValueOnce({ data: ['OLD'] })
+    .mockResolvedValueOnce({ data: ['NEW'] });
+  render(<BlockedDevices />);
+  expect(await screen.findByText('OLD')).toBeInTheDocument();
+  act(() => saveSession('admin', {
+    sessionId: 'second', expiresAt: 'later', absoluteExpiresAt: 'later',
+  }));
+  expect(await screen.findByText('NEW')).toBeInTheDocument();
+  expect(screen.queryByText('OLD')).not.toBeInTheDocument();
+  expect(list).toHaveBeenLastCalledWith(
+    expect.stringContaining('/auth/worker/blocked'),
+    { headers: { 'X-Session-Id': 'second' } },
+  );
+  list.mockRestore();
   localStorage.clear();
 });

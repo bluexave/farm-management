@@ -1,19 +1,10 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
 import { Navbar } from '../components/layout/Navbar';
+import { useRequiredSession } from '../hooks/useRequiredSession';
 import './Dashboard.css';
 
 export const Dashboard: React.FC = () => {
-  const navigate = useNavigate();
-  const username = localStorage.getItem('username') || 'User';
-  const sessionId = localStorage.getItem('sessionId');
-  const absoluteExpiresAt = localStorage.getItem('absoluteExpiresAt');
-
-  useEffect(() => {
-    if (!sessionId) {
-      navigate('/');
-    }
-  }, [navigate, sessionId]);
+  const { username, sessionId, absoluteExpiresAt } = useRequiredSession();
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'N/A';
@@ -26,7 +17,7 @@ export const Dashboard: React.FC = () => {
 
       <div className="dashboard-content">
         <div className="welcome-card">
-          <h2>Welcome, <span className="username">{username}</span>! 👋</h2>
+          <h2>Welcome, <span className="username">{username || 'User'}</span>! 👋</h2>
           <p>You have successfully logged in to the SylvaOps System.</p>
         </div>
 

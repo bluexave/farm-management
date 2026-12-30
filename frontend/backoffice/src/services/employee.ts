@@ -2,6 +2,12 @@ import axios, { AxiosInstance } from 'axios';
 import { Employee, EmployeeMutationResponse, CreateEmployeeRequest, UpdateEmployeeRequest } from '../types/employee';
 import { API_BASE_URL } from './configuration';
 
+export class SessionExpiredError extends Error {
+  constructor() {
+    super('Session expired, please login again');
+  }
+}
+
 class EmployeeApi {
   private client: AxiosInstance;
 
@@ -28,7 +34,7 @@ class EmployeeApi {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          throw new Error('Session expired, please login again');
+          throw new SessionExpiredError();
         }
         if (error.response?.status === 400) {
           const errors = error.response?.data?.errors || {};
@@ -56,7 +62,7 @@ class EmployeeApi {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          throw new Error('Session expired, please login again');
+          throw new SessionExpiredError();
         }
         if (error.response?.status === 404) {
           throw new Error('Employee not found');
@@ -83,7 +89,7 @@ class EmployeeApi {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          throw new Error('Session expired, please login again');
+          throw new SessionExpiredError();
         }
         if (error.response?.status === 404) {
           throw new Error('Employee not found');
@@ -105,7 +111,7 @@ class EmployeeApi {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          throw new Error('Session expired, please login again');
+          throw new SessionExpiredError();
         }
         throw new Error(error.response?.data?.detail || 'Failed to list employees');
       }

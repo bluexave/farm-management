@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authApi } from '../../services/api';
+import { logoutSession } from '../../services/session';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -14,22 +14,17 @@ export const Navbar: React.FC<NavbarProps> = ({ destination, destinationLabel })
   const [logoutError, setLogoutError] = useState('');
 
   const handleLogout = async () => {
-    const sessionId = localStorage.getItem('sessionId');
     setLogoutError('');
     setLoggingOut(true);
     try {
-      if (sessionId) await authApi.logout(sessionId);
+      const loggedOut = await logoutSession();
+      if (loggedOut) navigate('/');
+      else setLoggingOut(false);
     } catch {
       setLogoutError('Could not revoke the session. Check your connection and retry logout.');
       setLoggingOut(false);
       return;
     }
-
-    localStorage.removeItem('sessionId');
-    localStorage.removeItem('expiresAt');
-    localStorage.removeItem('absoluteExpiresAt');
-    localStorage.removeItem('username');
-    navigate('/');
   };
 
   return (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { QRCodeSVG } from 'qrcode.react';
 import { API_BASE_URL, publicApiAddress } from '../services/configuration';
+import { saveSession } from '../services/session';
 import './Login.css';
 
 export const Login: React.FC = () => {
@@ -21,10 +22,7 @@ export const Login: React.FC = () => {
 
     try {
       const response = await authApi.login(username, password);
-      localStorage.setItem('sessionId', response.sessionId);
-      localStorage.setItem('expiresAt', response.expiresAt);
-      localStorage.setItem('absoluteExpiresAt', response.absoluteExpiresAt);
-      localStorage.setItem('username', username);
+      saveSession(username, response);
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');

@@ -60,6 +60,8 @@ Shared navigation and UI components live in `src/components`. Employee managemen
 lives in `src/features/employees`: its hook owns API state, while its components
 own the list and forms. Employee API requests and types remain in `src/services`
 and `src/types`.
+Session storage, login state and logout revocation are centralized in
+`src/services/session.ts`; protected screens use `useRequiredSession`.
 
 ## Available Scripts
 
