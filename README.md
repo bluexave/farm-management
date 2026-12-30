@@ -1,6 +1,6 @@
 # Farm Management
 
-Farm management prototype with **SylvaOps**, a React backoffice;
+Farm management prototype with **SylvaOps**, a Vite-built React backoffice;
 **Sylva.Api**, an ASP.NET Core API; and **SylvaLens**, a development-only
 Android worker enrollment app. Most farm workflows in the diagrams remain
 planned.
@@ -288,25 +288,25 @@ root, with SylvaOps dependencies already installed, run:
 $release = 'C:\Deploy\SylvaOps\releases\demo-001'
 if (Test-Path $release) { throw 'Choose a new release folder.' }
 Push-Location frontend\backoffice
-$previousApiBase = $env:REACT_APP_API_BASE_URL
+$previousApiBase = $env:VITE_API_BASE_URL
 try {
-    $env:REACT_APP_API_BASE_URL = '/api'
+    $env:VITE_API_BASE_URL = '/api'
     npm run build
     if ($LASTEXITCODE -ne 0) { throw 'Backoffice build failed.' }
 } finally {
-    $env:REACT_APP_API_BASE_URL = $previousApiBase
+    $env:VITE_API_BASE_URL = $previousApiBase
     Pop-Location
 }
 dotnet publish backend\Sylva.Api\Sylva.Api.csproj -c Release -r win-x64 --self-contained true -o $release
 if ($LASTEXITCODE -ne 0) { throw 'API publish failed.' }
 New-Item -ItemType Directory -Force (Join-Path $release 'wwwroot') | Out-Null
-Copy-Item -Recurse -Force frontend\backoffice\build\* (Join-Path $release 'wwwroot')
+Copy-Item -Recurse -Force frontend\backoffice\dist\* (Join-Path $release 'wwwroot')
 ```
 
 Run `npm ci` in `frontend\backoffice` first if dependencies are missing.
 The build-time `/api` override is restored in the terminal afterward; it
 doesn't change the development default. Check that no
-`REACT_APP_PUBLIC_API_BASE_URL` setting in the environment or local `.env`
+`VITE_PUBLIC_API_BASE_URL` setting in the environment or local `.env`
 files points the QR at a different origin. Use a fresh release folder for each
 build so stale static assets are not retained. The self-contained publish
 includes the .NET runtime; use the RID for the target Windows architecture.

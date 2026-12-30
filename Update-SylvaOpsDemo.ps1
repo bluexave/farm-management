@@ -106,15 +106,15 @@ else {
 }
 
 Write-Host 'Building the backoffice...'
-$previousApiBase = $env:REACT_APP_API_BASE_URL
+$previousApiBase = $env:VITE_API_BASE_URL
 Push-Location $backoffice
 try {
-    $env:REACT_APP_API_BASE_URL = '/api'
+    $env:VITE_API_BASE_URL = '/api'
     & npm.cmd run build
     if ($LASTEXITCODE -ne 0) { throw 'Backoffice build failed.' }
 }
 finally {
-    $env:REACT_APP_API_BASE_URL = $previousApiBase
+    $env:VITE_API_BASE_URL = $previousApiBase
     Pop-Location
 }
 
@@ -157,7 +157,7 @@ try {
         Remove-Item -LiteralPath 'C:\Publish\SylvaOps\releases\demo-001\wwwroot' -Recurse -Force
     }
     New-Item -ItemType Directory -Path $webRoot | Out-Null
-    Copy-Item -Path (Join-Path $backoffice 'build\*') -Destination $webRoot -Recurse -Force
+    Copy-Item -Path (Join-Path $backoffice 'dist\*') -Destination $webRoot -Recurse -Force
 
     Start-Service -Name $serviceName
     (Get-Service -Name $serviceName).WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
