@@ -81,6 +81,29 @@ Anyone who can reach Sylva.Api may be able to take over test accounts.
 Restrict tailnet access to trusted test devices, never use real data, and stop
 Tailscale Serve when testing ends.
 
+## Sprint 3: planned API architecture work
+
+This work is planned for a future sprint; the current API behavior has not
+changed.
+
+- Integrate the existing server-side sessions with ASP.NET Core authentication
+  and authorization. Authenticate the session once, establish the caller's
+  identity, and apply admin or worker policies to protected endpoint groups.
+  Keep login and enrollment explicitly anonymous and preserve the existing
+  session-header contract unless client changes are coordinated.
+- Use 401 for missing or invalid credentials and 403 for an authenticated
+  caller who lacks permission. Standardize validation and error responses
+  without exposing credential details.
+- Simplify employee endpoints by removing repeated session checks and response
+  mapping. Split handlers by operation if useful after the shared concerns are
+  extracted. Decide explicitly which admin checks remain business invariants.
+- Support worker sessions issued after device-key challenge verification;
+  document and test key revocation and authorization behavior before using
+  worker-protected endpoints.
+- Preserve or explicitly revise session idle refresh, absolute expiry and
+  idempotent logout behavior, including the treatment of denied requests.
+  Update API integration tests and clients for any deliberate contract changes.
+
 ## Architecture
 
 ```text

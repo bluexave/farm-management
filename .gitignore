@@ -25,6 +25,10 @@ obj/
 .vs/
 TestResults/
 
+# Local API examples and generated backoffice assets
+/backend/Sylva.Api/*.http
+/backend/Sylva.Api/wwwroot/
+
 # JavaScript and Android
 node_modules/
 dist/
