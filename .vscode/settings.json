@@ -1,0 +1,31 @@
+{
+  "files.exclude": {
+    "**/.DS_Store": true,
+    "**/.cxx": true,
+    "**/.expo": true,
+    "**/.gradle": true,
+    "**/.idea": true,
+    "**/.kotlin": true,
+    "**/.metro-health-check*": true,
+    "**/.vs": true,
+    "**/bin": true,
+    "**/build": true,
+    "**/coverage": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "**/obj": true,
+    "**/TestResults": true,
+    "**/DerivedData": true,
+    "**/Pods": true,
+    "**/*.aab": true,
+    "**/*.apk": true,
+    "**/*.csproj.user": true,
+    "**/*.hprof": true,
+    "**/*.iml": true,
+    "**/*.ipa": true,
+    "**/*.jsbundle": true,
+    "**/local.properties": true,
+    "backend/Sylva.Api/*.http": true,
+    "backend/Sylva.Api/wwwroot": true
+  }
+}
