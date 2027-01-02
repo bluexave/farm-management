@@ -1,6 +1,6 @@
 param(
     [string]$ReleasePath = 'C:\Publish\SylvaOps\releases\demo-001',
-    [string]$CredentialsFile = 'C:\Publish\SylvaOps\secrets\smtp.dpapi.bin',
+    [string]$CredentialsFile = 'C:\Publish\SylvaOps\mailcredentials.dpapi',
     [string]$ServiceName = 'SylvaOps',
     [string]$BaseUrl = 'http://127.0.0.1:5266'
 )
