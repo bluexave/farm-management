@@ -46,7 +46,7 @@ a tape measure. Thresholds are in `src/location/captureConfig.ts`.
   backend currently stores all data in memory and has known mock credentials:
   use disposable test data and a restricted test environment only.
 - Tailscale installed and connected on the phone, with permission to reach the
-  host, for the [Tailscale Serve setup](../../README.md#tailscale-tunnel-setup).
+  host, for the [deployment guide](../../devops/deployment/README.md).
 
 From `frontend\android` run:
 

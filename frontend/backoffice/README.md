@@ -4,7 +4,7 @@ SylvaOps is a React backoffice built with Vite and uses the Sylva.Api backend.
 For the SylvaLens worker Android app, see [SylvaLens setup](../android/README.md).
 
 For the always-on Windows Service deployment, including the combined website
-and Sylva.Api, see [Windows demo hosting](../../README.md#windows-demo-hosting).
+and Sylva.Api, see the [deployment guide](../../devops/deployment/README.md).
 `npm start` starts the Vite development server; it does not install a service.
 
 ## Development enrollment QR
@@ -28,7 +28,10 @@ another screen lets the phone scan it. The QR contains no code or credentials.
 
 For a same-origin development test, from the repository root build SylvaOps,
 copy its Vite output into the Sylva.Api web root, and run Sylva.Api with the
-Development data provider and static files enabled:
+Development data provider and static files enabled. First provision a DPAPI
+credentials file under the developer account as described in the
+[deployment guide](../../devops/deployment/README.md), and configure its absolute path
+in the local API settings:
 
 ```powershell
 Push-Location frontend\backoffice
@@ -44,7 +47,7 @@ dotnet run --project backend\Sylva.Api --no-launch-profile
 ```
 
 In another terminal, configure Tailscale Serve to proxy to
-`http://127.0.0.1:5266` using the [Tailscale tunnel setup](../../README.md#tailscale-tunnel-setup).
+`http://127.0.0.1:5266` using the [deployment guide](../../devops/deployment/README.md).
 The browser and Android phone must be connected and authorized on the tailnet.
 Open the HTTPS URL shown by Serve, and ensure no local `VITE_API_BASE_URL` or
 `VITE_PUBLIC_API_BASE_URL` overrides the same-origin settings. Configure SMTP

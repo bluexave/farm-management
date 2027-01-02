@@ -40,3 +40,7 @@ build/
 *.apk
 *.aab
 local.properties
+
+# Local deployment output
+/devops/deployment/artifacts/
+/devops/deployment/logs/
