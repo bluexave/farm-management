@@ -237,30 +237,50 @@ protocol remains to be selected and tested.
 
 ### Enrollment email configuration
 
-The business layer sends enrollment email through SMTP with STARTTLS. Sylva.Api's
+The business layer sends enrollment email using MailKit and requires STARTTLS.
 `appsettings.json` defaults to Yahoo Mail (`smtp.mail.yahoo.com`, port `587`);
-change `Smtp:Host` and `Smtp:Port` there or through configuration overrides.
-The SMTP username and password are required and must not be committed. For Yahoo,
-use the full Yahoo email address and a Yahoo-generated app password, not the
-account's regular password. The administrator's employee email is used as the
-From address and must be permitted by Yahoo for that authenticated account.
+configure `Smtp:Host`, `Smtp:Port` and `Smtp:CredentialsFile` there. Relative
+credentials paths are resolved against the application binary directory, not
+the current working directory. Credentials are never read from configuration,
+user secrets or environment variables. For Yahoo, use the full Yahoo email
+address and an app password. The administrator's employee email is the From
+address and must be permitted by the relay.
 
-For development, store both credentials in .NET user secrets (loaded when the
-API runs in the Development environment):
+The credentials file contains a DPAPI `CurrentUser`-protected UTF-8 JSON object
+with `Username` and `Password`. It is Windows-only and must be created on the
+target machine under the identity that runs the API, with that user's profile
+loaded. A file created by an administrator or on another machine will not work
+for `sylvasvc`. The API fails startup if the file is absent, unreadable, invalid
+or cannot be decrypted; missing files produce `SMTP credentials missing.` It
+also rejects inherited ACLs and access grants to other identities. Check the
+Application event log or console for the startup error.
+
+Before deploying, run the following in **Windows PowerShell 5.1 as the service
+account** (currently `sylvasvc`) on the target machine. The account must have a
+loaded profile, access to the script and temporary permission to create a file
+in the release folder. Enter the SMTP username and app password in the prompt;
+do not place them in commands or settings:
 
 ```powershell
-dotnet user-secrets set "Smtp:Username" "<yahoo-email>" --project backend\Sylva.Api
-dotnet user-secrets set "Smtp:Password" "<yahoo-app-password>" --project backend\Sylva.Api
+.\New-SmtpCredentialsFile.ps1 -Path 'C:\Publish\SylvaOps\releases\demo-001\smtp.dpapi.bin'
 ```
 
-User secrets are not encrypted; restrict access to the developer account. A
-Windows Service runs under its own account and does not inherit the
-interactive user's secrets or terminal environment. Supply credentials through
-a protected server-side secret store or a deployed environment-specific
-settings file, readable only by administrators and the service identity.
-Settings files can contain plaintext: protect backups, keep them out of source
-control, and provision them again for each release. Do not put credentials in
-service command-line arguments.
+The script refuses to overwrite a file and creates it with a protected ACL
+granting only the current account read access. Verify the executing identity is
+the configured service account, then remove its temporary directory write
+permission while retaining directory traversal and file read access. Windows
+administrators can still take ownership. For local development, create the file
+under the developer's own identity in the binary output folder, or set an
+absolute `Smtp:CredentialsFile` path in local configuration. Do not commit the
+encrypted file or credentials.
+
+Provision a separate file for each release when using separate release folders.
+For rotation, create a new file under the same service identity, update
+`Smtp:CredentialsFile`, and restart the service. Protect any copies and backups;
+DPAPI user scope binds them to the account and machine. If the machine or
+service identity changes, reprovision the file. Remove old plaintext SMTP
+credentials from deployed settings, user secrets and environment variables;
+restrict or securely dispose of old backups containing them.
 
 If the relay is not configured or rejects a message, the employee remains
 pending and SylvaOps reports the failure; restart enrollment to issue and
@@ -323,6 +343,10 @@ and serves the SylvaOps website:
 
 ```powershell
 $binary = '"C:\Deploy\SylvaOps\releases\demo-001\Sylva.Api.exe" --urls http://127.0.0.1:5266 --environment Development --Spa:ServeStaticFiles=true'
+$credentialsFile = 'C:\Deploy\SylvaOps\releases\demo-001\smtp.dpapi.bin'
+if (-not (Test-Path -LiteralPath $credentialsFile -PathType Leaf)) {
+    Write-Warning 'SMTP credentials missing. The service will not start until they are provisioned.'
+}
 New-Service -Name 'SylvaOps' -DisplayName 'SylvaOps' -BinaryPathName $binary -Credential (Get-Credential) -StartupType Automatic
 sc.exe failure SylvaOps reset= 86400 actions= restart/5000/restart/5000/restart/60000
 Start-Service SylvaOps
@@ -357,16 +381,22 @@ repository root so its project paths can be resolved.
 The script requires the `SylvaOps` service to point to that release. It builds
 the backoffice, stops the service, saves a ZIP of the existing release in its
 parent `releases` folder, publishes the API in place, replaces the website and
-starts the service. It reads the SMTP credentials from the user secrets of the
-account running the script and writes them as plaintext into the deployed
-`appsettings.json` outside the repository. The settings file is restricted to
-the service account, administrators and SYSTEM. Other existing
-`appsettings*.json` settings are preserved; environment variables and
-environment-specific settings can override the credentials. Restrict access to
-the `releases` folder and its ZIP backups because they may contain secrets. If
-an update fails after the backup, inspect the service and restore the ZIP before
-restarting an incomplete release. Check build-time QR URL overrides as described
-above.
+starts the service. It preserves the credentials file in place, excludes
+`*.dpapi.bin` and the configured credentials file from the ZIP, and removes
+legacy SMTP username and password entries from deployed `appsettings*.json`.
+New ZIP backups are restricted to the account running the update.
+Configure the credentials file path in the base `appsettings.json` for this
+script; do not override it in environment-specific settings, command-line
+arguments, or environment variables. The script warns if that file is missing;
+the service will fail to start until it is provisioned. The supplied file must
+already have the service-account-only ACL described above.
+
+Other existing `appsettings*.json` settings are preserved. Restrict access to
+the `releases` folder and ZIP backups: old backups can contain plaintext
+credentials. The ZIP does not contain the DPAPI file; retain or reprovision it
+separately when rolling back. If an update fails after the backup, inspect the
+service and restore the ZIP before restarting an incomplete release. Check
+build-time QR URL overrides as described above.
 
 ### Tailscale tunnel setup
 

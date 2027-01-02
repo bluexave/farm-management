@@ -394,7 +394,7 @@ public sealed class EmployeeEndpointTests(ApiFixture factory) : IClassFixture<Ap
     [Fact]
     public async Task UnconfiguredMailServerReportsFailure()
     {
-        var sender = new SmtpEnrollmentEmailSender(new ConfigurationBuilder().Build());
+        var sender = new SmtpEnrollmentEmailSender(new ConfigurationBuilder().Build(), new FakeSmtpSecretsHandler());
         var error = await Assert.ThrowsAsync<EnrollmentEmailException>(() =>
             sender.SendAsync("admin@farm.test", "worker@farm.test", "1234", DateTimeOffset.UtcNow, CancellationToken.None));
         Assert.Contains("not configured", error.Message);

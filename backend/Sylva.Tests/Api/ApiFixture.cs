@@ -17,6 +17,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
             services.RemoveAll<IEnrollmentEmailSender>();
             services.AddSingleton<FakeEnrollmentEmailSender>();
             services.AddSingleton<IEnrollmentEmailSender>(provider => provider.GetRequiredService<FakeEnrollmentEmailSender>());
+            services.RemoveAll<ISmtpSecretsHandler>();
+            services.AddSingleton<ISmtpSecretsHandler, FakeSmtpSecretsHandler>();
         });
     }
 
@@ -36,6 +38,11 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
         });
         return base.CreateHost(builder);
     }
+}
+
+public sealed class FakeSmtpSecretsHandler : ISmtpSecretsHandler
+{
+    public SmtpCredentials Load() => new("test", "test");
 }
 
 public sealed class FakeEnrollmentEmailSender : IEnrollmentEmailSender

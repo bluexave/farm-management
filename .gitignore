@@ -9,6 +9,7 @@
 *.keystore
 *.jks
 secrets.json
+*.dpapi.bin
 appsettings.*.local.json
 
 # Local data

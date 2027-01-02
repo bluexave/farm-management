@@ -14,56 +14,17 @@ $backup = Join-Path (Split-Path -Parent $release) ("demo-001-backup-{0}-{1}.zip"
 $backupComplete = $false
 $serviceStopped = $false
 
-function Get-SmtpCredentials {
-    param([string]$ProjectPath)
-
-    [xml]$projectXml = Get-Content -LiteralPath $ProjectPath -Raw
-    $secretsId = [string]$projectXml.Project.PropertyGroup.UserSecretsId
-    if ([string]::IsNullOrWhiteSpace($secretsId) -or [string]::IsNullOrWhiteSpace($env:APPDATA)) {
-        throw 'The project user-secrets ID or the current user profile is unavailable.'
-    }
-
-    $secretsPath = Join-Path $env:APPDATA "Microsoft\UserSecrets\$secretsId\secrets.json"
-    if (-not (Test-Path -LiteralPath $secretsPath -PathType Leaf)) {
-        throw "User secrets not found for the current account: $secretsPath"
-    }
-    $secrets = Get-Content -LiteralPath $secretsPath -Raw | ConvertFrom-Json
-    $username = $secrets.'Smtp:Username'
-    $password = $secrets.'Smtp:Password'
-    if ($null -ne $secrets.Smtp) {
-        if ($null -eq $username) { $username = $secrets.Smtp.Username }
-        if ($null -eq $password) { $password = $secrets.Smtp.Password }
-    }
-    if ([string]::IsNullOrWhiteSpace($username) -or [string]::IsNullOrWhiteSpace($password)) {
-        throw 'The current account must have nonempty Smtp:Username and Smtp:Password user secrets.'
-    }
-    return @{ Username = $username; Password = $password }
-}
-
-function Set-DeployedSmtpCredentials {
-    param([string]$Path, [hashtable]$Credentials, [Security.Principal.SecurityIdentifier]$ServiceSid)
+function Remove-LegacySmtpCredentials {
+    param([string]$Path)
 
     $settings = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-    if ($null -eq $settings.Smtp) {
-        $settings | Add-Member -MemberType NoteProperty -Name Smtp -Value ([pscustomobject]@{})
+    foreach ($name in @('Smtp:Username', 'Smtp:Password')) {
+        $settings.PSObject.Properties.Remove($name)
     }
-    $settings.Smtp | Add-Member -MemberType NoteProperty -Name Username -Value $Credentials.Username -Force
-    $settings.Smtp | Add-Member -MemberType NoteProperty -Name Password -Value $Credentials.Password -Force
-
-    $acl = Get-Acl -LiteralPath $Path
-    $acl.SetAccessRuleProtection($true, $false)
-    foreach ($rule in @($acl.Access)) {
-        [void]$acl.RemoveAccessRuleSpecific($rule)
+    if ($null -ne $settings.Smtp) {
+        $settings.Smtp.PSObject.Properties.Remove('Username')
+        $settings.Smtp.PSObject.Properties.Remove('Password')
     }
-    $systemSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
-    $adminsSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
-    foreach ($sid in @($systemSid, $adminsSid)) {
-        $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, 'FullControl', 'Allow')
-        $acl.AddAccessRule($rule)
-    }
-    $serviceRule = [Security.AccessControl.FileSystemAccessRule]::new($ServiceSid, 'Read', 'Allow')
-    $acl.AddAccessRule($serviceRule)
-    Set-Acl -LiteralPath $Path -AclObject $acl
     $json = $settings | ConvertTo-Json -Depth 100
     [IO.File]::WriteAllText($Path, $json, [Text.UTF8Encoding]::new($false))
 }
@@ -93,17 +54,17 @@ if ($service.PathName -notmatch $servicePathPattern) {
 if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) {
     throw "Deployed settings file not found: $settingsPath"
 }
-$credentials = Get-SmtpCredentials -ProjectPath $project
-$serviceAccount = $service.StartName
-if ($serviceAccount -eq 'LocalSystem') {
-    $serviceSid = [Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
+$settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+$configuredCredentialsFile = if ($null -ne $settings.Smtp -and -not [string]::IsNullOrWhiteSpace($settings.Smtp.CredentialsFile)) {
+    $settings.Smtp.CredentialsFile
 }
 else {
-    if ($serviceAccount.StartsWith('.\')) {
-        $serviceAccount = "$env:COMPUTERNAME\$($serviceAccount.Substring(2))"
-    }
-    $serviceSid = ([Security.Principal.NTAccount]::new($serviceAccount)).Translate([Security.Principal.SecurityIdentifier])
+    'smtp.dpapi.bin'
 }
+if (-not [IO.Path]::IsPathRooted($configuredCredentialsFile)) {
+    $configuredCredentialsFile = Join-Path $release $configuredCredentialsFile
+}
+$configuredCredentialsFile = [IO.Path]::GetFullPath($configuredCredentialsFile)
 
 Write-Host 'Building the backoffice...'
 $previousApiBase = $env:VITE_API_BASE_URL
@@ -124,9 +85,35 @@ try {
     (Get-Service -Name $serviceName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
     $serviceStopped = $true
 
+    Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     Write-Host "Backing up the release to $backup..."
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($release, $backup)
+    $backupAcl = [Security.AccessControl.FileSecurity]::new()
+    $backupAcl.SetAccessRuleProtection($true, $false)
+    $backupAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($identity.User, 'FullControl', 'Allow'))
+    $backupStream = [IO.FileStream]::new(
+        $backup, [IO.FileMode]::CreateNew, [Security.AccessControl.FileSystemRights]::Write,
+        [IO.FileShare]::None, 4096, [IO.FileOptions]::None, $backupAcl)
+    try {
+        $backupArchive = [System.IO.Compression.ZipArchive]::new($backupStream, [System.IO.Compression.ZipArchiveMode]::Create, $true)
+        try {
+            $releasePrefix = $release.TrimEnd('\') + '\'
+            foreach ($file in Get-ChildItem -LiteralPath $release -File -Recurse -Force) {
+                if ($file.FullName.EndsWith('.dpapi.bin', [StringComparison]::OrdinalIgnoreCase) -or
+                    [string]::Equals($file.FullName, $configuredCredentialsFile, [StringComparison]::OrdinalIgnoreCase)) {
+                    continue
+                }
+                $entryName = $file.FullName.Substring($releasePrefix.Length).Replace('\', '/')
+                [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($backupArchive, $file.FullName, $entryName)
+            }
+        }
+        finally {
+            $backupArchive.Dispose()
+        }
+    }
+    finally {
+        $backupStream.Dispose()
+    }
     $backupComplete = $true
 
     $archive = [System.IO.Compression.ZipFile]::OpenRead($backup)
@@ -149,8 +136,26 @@ try {
         $archive.Dispose()
     }
 
-    Write-Host 'Provisioning SMTP credentials in the deployed settings...'
-    Set-DeployedSmtpCredentials -Path $settingsPath -Credentials $credentials -ServiceSid $serviceSid
+    Write-Host 'Removing legacy SMTP credentials from deployed settings...'
+    foreach ($settingsFile in @(Get-ChildItem -LiteralPath $release -File | Where-Object { $_.Name -match '^appsettings(?:\.[^\\/]+)?\.json$' })) {
+        Remove-LegacySmtpCredentials -Path $settingsFile.FullName
+    }
+    $settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+    if ($null -eq $settings.Smtp) {
+        $settings | Add-Member -MemberType NoteProperty -Name Smtp -Value ([pscustomobject]@{})
+    }
+    if ([string]::IsNullOrWhiteSpace($settings.Smtp.CredentialsFile)) {
+        $settings.Smtp | Add-Member -MemberType NoteProperty -Name CredentialsFile -Value 'smtp.dpapi.bin' -Force
+        $json = $settings | ConvertTo-Json -Depth 100
+        [IO.File]::WriteAllText($settingsPath, $json, [Text.UTF8Encoding]::new($false))
+    }
+    $credentialsFile = $settings.Smtp.CredentialsFile
+    if (-not [IO.Path]::IsPathRooted($credentialsFile)) {
+        $credentialsFile = Join-Path $release $credentialsFile
+    }
+    if (-not (Test-Path -LiteralPath $credentialsFile -PathType Leaf)) {
+        Write-Warning "SMTP credentials missing: $credentialsFile. The service will not start until the file is provisioned."
+    }
 
     Write-Host 'Updating the backoffice...'
     if (Test-Path -LiteralPath $webRoot) {

@@ -22,6 +22,7 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<LaborLoginService>();
         services.AddScoped<EnrollmentService>();
         services.AddScoped<WorkerEnrollmentService>();
+        services.AddSingleton<ISmtpSecretsHandler, SmtpSecretsHandler>();
         services.AddScoped<IEnrollmentEmailSender, SmtpEnrollmentEmailSender>();
         services.AddScoped<EmployeeManagementService>();
         return services;

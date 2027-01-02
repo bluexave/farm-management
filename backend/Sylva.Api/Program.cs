@@ -2,6 +2,7 @@ using Sylva.Api.Auth;
 using Sylva.Api.Employee;
 using Sylva.Api.Hosting;
 using Sylva.Business;
+using Sylva.Business.Enrollment;
 using Sylva.Data.InMemory;
 using Sylva.Data.Models;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -65,6 +66,16 @@ if (forwardedHeaders.Enabled)
 
 var spa = builder.Configuration.GetSection(SpaSettings.SectionName).Get<SpaSettings>() ?? new SpaSettings();
 var app = builder.Build();
+
+try
+{
+    app.Services.GetRequiredService<ISmtpSecretsHandler>().Load();
+}
+catch (InvalidOperationException ex)
+{
+    app.Logger.LogCritical("SMTP startup validation failed: {Reason}", ex.Message);
+    throw;
+}
 
 if (forwardedHeaders.Enabled)
     app.UseForwardedHeaders();
